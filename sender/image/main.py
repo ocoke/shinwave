@@ -7,7 +7,7 @@ project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
 if project_root not in sys.path:
     sys.path.insert(0, project_root)
 
-    
+
 from src.image.compress_jpg import compress_jpg, read_image_flatten
 from src.fec import apply_fec_to_image
 
@@ -36,7 +36,7 @@ def main(debug=False):
     # Get the flattened image data
     img_data = read_image_flatten(OUTPUT_IMG)
 
-    log(img_data, debug)  # Log first 64 bytes of image data for debugging
+    log(img_data[:64], debug)  # Log first 64 bytes of image data for debugging
 
     rs_img_data = apply_fec_to_image(img_data)
 

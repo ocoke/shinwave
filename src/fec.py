@@ -3,7 +3,7 @@ import numpy as np
 
 def create_reed_solomon_generator_matrix(k, n, field_size):
     """
-    Creates a Reed-Solomon generator matrix of size k x n.
+    Creates a Reed-Solomon generator matrix of size n x k.
     The elements must be from the field of size field_size.
     Field_size must be a prime.
     """
@@ -11,10 +11,10 @@ def create_reed_solomon_generator_matrix(k, n, field_size):
     if field_size != 256:
         raise ValueError("Field size must be 256 for GF(2^8)")
     
-    G = np.zeros((k, n), dtype=np.uint8)
+    G = np.zeros((n, k), dtype=np.uint8)
     
-    for i in range(k):
-        for j in range(n):
+    for i in range(n):
+        for j in range(k):
             G[i, j] = gf_exp[((i * j) % 255)]
     
     return G
