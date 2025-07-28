@@ -12,6 +12,7 @@ if project_root not in sys.path:
 from src.image.compress_jpg import compress_jpg, read_image_compressed
 from src.fec import apply_fec_to_image
 from src.fec import apply_fec_to_image
+from src.comm.digital_mod import digital_modulation
 
 # The image to be sent
 INPUT_IMG = "assets/test_1_original.jpg" 
@@ -50,6 +51,9 @@ def main(debug=False):
 
     log(rs_img_data[:64], debug)  # Log first 64 bytes of RS encoded data for debugging
     log("Reed-Solomon encoding applied to image data", debug)
+
+    symbols = digital_modulation(rs_img_data, M=4) 
+    print(symbols)  # Log first 64 symbols for debugging
 
 
 if __name__ == "__main__":
