@@ -20,40 +20,21 @@ def create_reed_solomon_generator_matrix(k, n, field_size):
     return G
 
 
-def decode_rs_erasure(received, G, field_size):
+def decode_rs_erasure(received, G_inv, k): # It no longer needs G or field_size
     """
-    Output the original message if it can be decoded.
-    Otherwise, output None.
+    Decodes a message chunk using the pre-computed inverse of the generator sub-matrix.
     """
-    if field_size != 256:
-        raise ValueError("Field size must be 256 for GF(2^8)")
-    
-    # Correctly define n and k from G's shape (n, k)
-    n, k = G.shape[0], G.shape[1]  # n will be 255, k will be 223
-    
     received_symbols = list(received)
     
-    # We need at least k symbols to reconstruct the message.
-    # For simple erasure decoding, we assume the first k symbols are correct.
     if len(received_symbols) >= k:
-        # Take the first k symbols from the received chunk
         received_data = received_symbols[:k]
-        
-        # Take the first k rows of G to create a square (k x k) sub-matrix
-        G_sub = G[:k, :]  # G_sub is now a (223, 223) matrix
-        
         try:
-            # Invert the k x k sub-matrix
-            G_inv = gf_matrix_inverse(G_sub)
-            if G_inv is not None:
-                # Multiply the inverse by the received data to get the original message
-                # Note: You could use your gf_matrix_multiply_optimized here if you pass in the lookup tables
-                original_message = gf_matrix_multiply(G_inv, received_data)
-                return bytes(original_message)
+            # Directly use the provided inverse. No slow calculation here.
+            # You would also pass the pre-computed lookup tables here for max speed.
+            original_message = gf_matrix_multiply(G_inv, received_data)
+            return bytes(original_message)
         except Exception:
-            # If any error occurs during inversion or multiplication, fail gracefully
             pass
-    
     return None
 
 # math that i totally didn't get from the internet
@@ -216,20 +197,30 @@ def gf_matrix_multiply_optimized(A, b, gf_log_array, gf_exp_array):
     return result.tolist()
 
 
+
 def decode_image_data(encoded_data: bytes) -> bytes:
     k = 223
     n = 255
     
+    # pre-compute
     G = create_reed_solomon_generator_matrix(k, n, 256)
+    G_sub = G[:k, :] # Create the k x k sub-matrix
+    G_inv = gf_matrix_inverse(G_sub) # Calculate the slow inverse ONCE.
     
+    if G_inv is None:
+        raise ValueError("Failed to compute inverse of generator matrix.")
+
     decoded_chunks = []
     
+    # faster loop
     for i in range(0, len(encoded_data), n):
         chunk = encoded_data[i:i + n]
         if len(chunk) != n:
-            raise ValueError(f"Invalid chunk size: {len(chunk)}")
+            # Handle padding or error appropriately
+            continue
         
-        decoded_chunk = decode_rs_erasure(chunk, G, 256)
+        # Pass the pre-computed inverse into the function
+        decoded_chunk = decode_rs_erasure(chunk, G_inv, k)
         if decoded_chunk is None:
             raise ValueError("Failed to decode chunk")
         

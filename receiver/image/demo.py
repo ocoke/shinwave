@@ -61,7 +61,7 @@ def main():
     current_packet_num = 0
     final_packets_len = 1
 
-
+    start_time = time.time()
     while current_packet_num < final_packets_len:
         # Simulate receiving a packet
         
@@ -76,6 +76,9 @@ def main():
         final_packets_len = total_packets
         final_packets.append(data)
         current_packet_num += 1
+
+        print(f"Time taken for packet {current_packet_num}: {time.time() - start_time:.2f} seconds")
+        start_time = time.time()
 
     print(f"All packets received: {len(final_packets)}")
 
