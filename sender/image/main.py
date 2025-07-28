@@ -31,7 +31,7 @@ def main(debug=False):
     log("Starting image compression...", debug)
 
     # Compress the image
-    compress_jpg(INPUT_IMG, OUTPUT_IMG, quality=75)
+    compress_jpg(INPUT_IMG, OUTPUT_IMG, quality=10)
 
     log(f"Image compressed and saved to {OUTPUT_IMG}", debug)
 
