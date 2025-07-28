@@ -1,4 +1,6 @@
 import numpy as np
+import os
+import pickle
 
 
 def create_reed_solomon_generator_matrix(k, n, field_size):
@@ -29,9 +31,7 @@ def decode_rs_erasure(received, G_inv, k): # It no longer needs G or field_size
     if len(received_symbols) >= k:
         received_data = received_symbols[:k]
         try:
-            # Directly use the provided inverse. No slow calculation here.
-            # You would also pass the pre-computed lookup tables here for max speed.
-            original_message = gf_matrix_multiply(G_inv, received_data)
+            original_message = gf_matrix_multiply_fast(G_inv, received_data)
             return bytes(original_message)
         except Exception:
             pass
@@ -54,53 +54,73 @@ def init_gf():
 init_gf()
 
 
+_gf_log_array = np.array(gf_log, dtype=np.uint16)
+_gf_exp_array = np.array(gf_exp, dtype=np.uint8)
 
-
-# chatgpt did the inverse logic bc i was lazy + the matrix multiply
-
-def gf_matrix_multiply(A, b):
-    # Convert inputs to numpy arrays
+def gf_matrix_multiply_fast(A, b):
+    """Ultra-fast matrix multiply using global lookup tables."""
+    global _gf_log_array, _gf_exp_array
+    
     b_array = np.array(b, dtype=np.uint8)
-    
-    # Pre-convert gf_log and gf_exp to numpy arrays for faster access
-    gf_log_array = np.array(gf_log, dtype=np.uint16)
-    gf_exp_array = np.array(gf_exp, dtype=np.uint8)
-    
-    # Initialize result
     result = np.zeros(A.shape[0], dtype=np.uint8)
     
-    # Find all non-zero elements in A and b to avoid zero multiplication
+    # Use pre-computed global arrays
     A_nonzero = A != 0
     b_nonzero = b_array != 0
     
-    # For each row of A
     for i in range(A.shape[0]):
-        # Get non-zero elements for this row
         row_mask = A_nonzero[i, :] & b_nonzero
-        
         if np.any(row_mask):
-            # Get the values
             A_vals = A[i, row_mask]
             b_vals = b_array[row_mask]
-            
-            # Galois field multiplication: gf_exp[(gf_log[a] + gf_log[b]) % 255]
-            log_sum = (gf_log_array[A_vals] + gf_log_array[b_vals]) % 255
-            mult_results = gf_exp_array[log_sum]
-            
-            # XOR reduction
+            log_sum = (_gf_log_array[A_vals] + _gf_log_array[b_vals]) % 255
+            mult_results = _gf_exp_array[log_sum]
             result[i] = np.bitwise_xor.reduce(mult_results) if len(mult_results) > 0 else 0
     
     return result.tolist()
 
+# chatgpt did the inverse logic bc i was lazy + the matrix multiply
+
+
+
 cached_inverse = None
+
+def load_matrix_from_cache():
+    """Load the pre-computed matrix inverse from disk."""
+    # Look for cache file in project root
+    project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+    cache_file = os.path.join(project_root, "rs_matrix_inverse_cache.pkl")
+    
+    try:
+        if os.path.exists(cache_file):
+            with open(cache_file, 'rb') as f:
+                matrix = pickle.load(f)
+            print("Loaded Reed-Solomon matrix inverse from cache")
+            return matrix
+    except Exception as e:
+        print(f"Warning: Failed to load matrix cache: {e}")
+    
+    return None
 
 def get_cached_inverse():
     global cached_inverse
     if cached_inverse is None:
-        k,n=223,255
-        G=create_reed_solomon_generator_matrix(k,n,256)
-        G_sub=G[:k,:]
-        cached_inverse = gf_matrix_inverse(G_sub)
+        # Try to load from disk cache first
+        cached_inverse = load_matrix_from_cache()
+        
+        if cached_inverse is None:
+            # Fallback: compute on-demand (for development/first-time setup)
+            print("No cache found. Computing Reed-Solomon matrix inverse...")
+            print("This will take ~6 seconds (only happens once)...")
+            k, n = 223, 255
+            G = create_reed_solomon_generator_matrix(k, n, 256)
+            G_sub = G[:k, :]
+            cached_inverse = gf_matrix_inverse(G_sub)
+            
+            if cached_inverse is not None:
+                print("Matrix computed successfully")
+                print("Tip: Run 'python generate_rs_cache.py' to create a persistent cache")
+    
     return cached_inverse
 
 def gf_matrix_inverse(A):
@@ -169,39 +189,13 @@ def encode_image_data(image_data: bytes) -> bytes:
         chunk_symbols = np.array(list(chunk), dtype=np.uint8)
         
         # Optimized matrix multiplication
-        encoded_symbols = gf_matrix_multiply_optimized(G, chunk_symbols, gf_log_array, gf_exp_array)
+        encoded_symbols = gf_matrix_multiply_fast(G, chunk_symbols)
         encoded_chunks.append(bytes(encoded_symbols))
     
     return b''.join(encoded_chunks)
 
 
-def gf_matrix_multiply_optimized(A, b, gf_log_array, gf_exp_array):
-    """Optimized galois field matrix multiplication with pre-computed lookup tables."""
-    # Find all non-zero elements in A and b to avoid zero multiplication
-    A_nonzero = A != 0
-    b_nonzero = b != 0
-    
-    # Initialize result
-    result = np.zeros(A.shape[0], dtype=np.uint8)
-    
-    # For each row of A
-    for i in range(A.shape[0]):
-        # Get non-zero elements for this row
-        row_mask = A_nonzero[i, :] & b_nonzero
-        
-        if np.any(row_mask):
-            # Get the values
-            A_vals = A[i, row_mask]
-            b_vals = b[row_mask]
-            
-            # Galois field multiplication: gf_exp[(gf_log[a] + gf_log[b]) % 255]
-            log_sum = (gf_log_array[A_vals] + gf_log_array[b_vals]) % 255
-            mult_results = gf_exp_array[log_sum]
-            
-            # XOR reduction
-            result[i] = np.bitwise_xor.reduce(mult_results) if len(mult_results) > 0 else 0
-    
-    return result.tolist()
+
 
 
 
@@ -237,6 +231,9 @@ def decode_image_data(encoded_data: bytes) -> bytes:
 def apply_fec_to_image(image_bytes: bytes) -> bytes:
     # apply fec to image data
     return encode_image_data(image_bytes)
+
+
+
 
 
 
