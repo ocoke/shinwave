@@ -15,6 +15,7 @@ from src.fec import apply_fec_to_image
 from src.fec import apply_fec_to_image
 from src.comm.digital_mod import digital_modulation
 from src.packetize import packetize_image_data
+from src.comm.create_message import create_message
 
 import matplotlib.pyplot as plt
 
@@ -63,25 +64,17 @@ def main(debug=False):
         log(f"Digital modulation applied to image data, first 64 symbols: {symbols[:64]}", debug)
 
         
-
-        # visualize the whole digital modulation
-
-        # Sample per symbol
-        sps = 10
-
-        # repeat each symbol sps times
-        symbols_repeated = np.repeat(symbols, sps)
+        packet_data = create_message(symbols, padding, M=4, sps=10)
 
 
-
-        # if debug:
-        #     plt.figure(figsize=(10, 5))
-        #     plt.plot(symbols_repeated[:64], marker='o', linestyle='-', markersize=3)
-        #     plt.title("Digital Modulation Symbols")
-        #     plt.xlabel("Symbol Index")
-        #     plt.ylabel("Symbol Value")
-        #     plt.grid()
-        #     plt.show()
+        if debug and i < 5:  # Visualize only the first 5 packets
+            plt.figure(figsize=(10, 5))
+            plt.plot(packet_data[128:256], marker='o', linestyle='-', markersize=3)
+            plt.title("Digital Modulation Symbols")
+            plt.xlabel("Symbol Index")
+            plt.ylabel("Symbol Value")
+            plt.grid()
+            plt.show()
 
     print(f"Total processing time: {time.time() - time_start:.2f} seconds")
 
