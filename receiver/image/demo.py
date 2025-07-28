@@ -37,12 +37,11 @@ def receive_message_packet(packet):
     if len(app_packet_bytes) < HEADER_SIZE:
         raise ValueError(f"Received data is too short ({len(app_packet_bytes)} bytes) to contain a header.")
 
-    # extract the header and data
+    # extract the header info for logging
     # in this case, the header is 16 bytes
     header_size = HEADER_SIZE
 
     header = app_packet_bytes[:header_size]
-    data = app_packet_bytes[header_size:]
 
     # unpack the header
     unpacked_header = struct.unpack(HEADER_FMT, header)
@@ -50,7 +49,14 @@ def receive_message_packet(packet):
 
     print(f"Packet Number: {packet_num}, Total Packets: {total_packets}, Chunk Size: {chunk_size}, Total Size: {total_size}")
 
-    return data, packet_num, total_packets
+    # The FEC decoded data contains the original packet with potential padding
+    # We need to extract only the valid data based on the header
+    # The valid packet size is header_size + chunk_size
+    valid_packet_size = header_size + chunk_size
+    original_packet = app_packet_bytes[:valid_packet_size]
+
+    # Return the original packet data without FEC padding
+    return original_packet, packet_num, total_packets
     
 def main():
     
@@ -69,12 +75,12 @@ def main():
 
 
 
-        data, packet_num, total_packets = receive_message_packet(msg)
+        packet_data, packet_num, total_packets = receive_message_packet(msg)
         print(f"Received packet {packet_num + 1}/{total_packets}")
 
         # update it
         final_packets_len = total_packets
-        final_packets.append((packet_num, data))
+        final_packets.append((packet_num, packet_data))
         current_packet_num += 1
 
         print(f"Time taken for packet {current_packet_num}: {time.time() - start_time:.2f} seconds")
@@ -92,10 +98,28 @@ def main():
     reconstructed_data = depacketize_image_data(sorted_data)
     print(f"Reconstructed data size: {len(reconstructed_data)} bytes")
 
+    # The reconstructed data contains the FEC header and padding added by read_image_compressed()
+    # We need to remove the 4-byte header and any padding to get the original JPEG
+    if len(reconstructed_data) >= 4:
+        # Read the FEC padding length from the header
+        pad_len = struct.unpack('>I', reconstructed_data[:4])[0]
+        print(f"FEC padding length: {pad_len} bytes")
+        
+        # Extract the original JPEG data (skip 4-byte header, remove padding)
+        if pad_len > 0:
+            original_jpeg_data = reconstructed_data[4:-pad_len]
+        else:
+            original_jpeg_data = reconstructed_data[4:]
+        
+        print(f"Original JPEG data size: {len(original_jpeg_data)} bytes")
+    else:
+        print("Error: Reconstructed data is too short to contain FEC header")
+        original_jpeg_data = reconstructed_data
+
     # Save the reconstructed image data to a file
     output_file = "reconstructed_image.jpg"
     with open(output_file, 'wb') as f:
-        f.write(reconstructed_data)
+        f.write(original_jpeg_data)
 
     print(f"Reconstructed image saved to {output_file}")
 

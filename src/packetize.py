@@ -22,4 +22,5 @@ def depacketize_image_data(packets: list[bytes]):
     for packet in sorted_packets:
         chunk_data = packet[16:]
         reconstructed_data += chunk_data
-    return reconstructed_data #type:bytes
+    # Truncate to the original data size to remove padding
+    return reconstructed_data[:total_size] #type:bytes
