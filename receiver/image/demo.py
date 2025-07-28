@@ -10,10 +10,11 @@ if project_root not in sys.path:
 
 
 from src.image.compress_jpg import compress_jpg, read_image_compressed
-from src.fec import apply_fec_to_image
+from src.fec import apply_fec_to_image, decode_image_data
 from src.packetize import depacketize_image_data
 from src.comm.digital_mod import digital_modulation, digital_demodulation
 from src.comm.create_message import create_message
+
 
 import matplotlib.pyplot as plt
 
@@ -27,14 +28,21 @@ HEADER_SIZE = struct.calcsize(HEADER_FMT)
 
 def receive_message_packet(packet):
     # Process the received packet
-    print(f"Received packet of size {len(packet)} bytes")
+
+    fec_encoded = read_message(packet, M=4, sps=10)
+
+    app_packet_bytes = decode_image_data(fec_encoded)
+
+
+    if len(app_packet_bytes) < HEADER_SIZE:
+        raise ValueError(f"Received data is too short ({len(app_packet_bytes)} bytes) to contain a header.")
 
     # extract the header and data
     # in this case, the header is 16 bytes
     header_size = HEADER_SIZE
 
-    header = packet[:header_size]
-    data = packet[header_size:]
+    header = app_packet_bytes[:header_size]
+    data = app_packet_bytes[header_size:]
 
     # unpack the header
     unpacked_header = struct.unpack(HEADER_FMT, header)
@@ -59,13 +67,9 @@ def main():
         
         msg = packets[current_packet_num]
 
-        packet = read_message(msg, M=4, sps=10)
 
 
-        print(packet)
-
-
-        data, total_packets = receive_message_packet(packet)
+        data, total_packets = receive_message_packet(msg)
         print(f"Received packet {current_packet_num + 1}/{total_packets}")
 
         # update it

@@ -28,29 +28,33 @@ def decode_rs_erasure(received, G, field_size):
     if field_size != 256:
         raise ValueError("Field size must be 256 for GF(2^8)")
     
-    k = G.shape[0]
-    n = G.shape[1]
+    # Correctly define n and k from G's shape (n, k)
+    n, k = G.shape[0], G.shape[1]  # n will be 255, k will be 223
     
-    # Convert received bytes to symbols
     received_symbols = list(received)
     
-    # If we have enough symbols (k), try to decode
+    # We need at least k symbols to reconstruct the message.
+    # For simple erasure decoding, we assume the first k symbols are correct.
     if len(received_symbols) >= k:
-        # Take first k symbols as received data
+        # Take the first k symbols from the received chunk
         received_data = received_symbols[:k]
         
-        G_sub = G[:, :k]
+        # Take the first k rows of G to create a square (k x k) sub-matrix
+        G_sub = G[:k, :]  # G_sub is now a (223, 223) matrix
         
         try:
+            # Invert the k x k sub-matrix
             G_inv = gf_matrix_inverse(G_sub)
             if G_inv is not None:
+                # Multiply the inverse by the received data to get the original message
+                # Note: You could use your gf_matrix_multiply_optimized here if you pass in the lookup tables
                 original_message = gf_matrix_multiply(G_inv, received_data)
                 return bytes(original_message)
-        except:
+        except Exception:
+            # If any error occurs during inversion or multiplication, fail gracefully
             pass
     
     return None
-
 
 # math that i totally didn't get from the internet
 gf_exp = [0] * 256
