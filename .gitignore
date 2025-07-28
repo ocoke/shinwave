@@ -1,0 +1,17 @@
+.vscode/
+.history/
+.idea/
+*.sublime-workspace
+*.sublime-project
+*.code-workspace
+*.tmp
+*.log
+*.bak
+*.swp
+*.DS_Store
+
+*.pyc
+__pycache__/
+*.pyo
+*.pyd
+
