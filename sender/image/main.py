@@ -14,6 +14,7 @@ from src.image.compress_jpg import compress_jpg, read_image_compressed
 from src.fec import apply_fec_to_image
 from src.fec import apply_fec_to_image
 from src.comm.digital_mod import digital_modulation
+from src.comm.create_message import create_message
 
 import matplotlib.pyplot as plt
 
@@ -65,22 +66,17 @@ def main(debug=False):
     # visualize the whole digital modulation
 
     # Sample per symbol
-    sps = 10
-
-    # repeat each symbol sps times
-    symbols_repeated = np.repeat(symbols, sps)
-
+    symbols_sending = create_message(symbols, sps=10)
 
 
     if debug:
         plt.figure(figsize=(10, 5))
-        plt.plot(symbols_repeated[:64], marker='o', linestyle='-', markersize=3)
+        plt.plot(symbols_sending[:64], marker='o', linestyle='-', markersize=3)
         plt.title("Digital Modulation Symbols")
         plt.xlabel("Symbol Index")
         plt.ylabel("Symbol Value")
         plt.grid()
         plt.show()
-
 
 
 

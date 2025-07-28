@@ -1,0 +1,93 @@
+# This is the demonstration function for sending a compressed image
+
+import os, sys
+import time
+import numpy as np
+
+project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
+if project_root not in sys.path:
+    sys.path.insert(0, project_root)
+
+
+from src.image.compress_jpg import compress_jpg, read_image_compressed
+from src.fec import apply_fec_to_image
+from src.packetize import depacketize_image_data
+from src.comm.digital_mod import digital_modulation, digital_demodulation
+from src.comm.create_message import create_message
+
+import matplotlib.pyplot as plt
+
+from sender.image.demo import generate_message_packets
+from src.comm.read_message import read_message
+
+import struct
+
+HEADER_FMT  = '>IIII'
+HEADER_SIZE = struct.calcsize(HEADER_FMT)
+
+def receive_message_packet(packet):
+    # Process the received packet
+    print(f"Received packet of size {len(packet)} bytes")
+
+    # extract the header and data
+    # in this case, the header is 16 bytes
+    header_size = HEADER_SIZE
+
+    header = packet[:header_size]
+    data = packet[header_size:]
+
+    # unpack the header
+    unpacked_header = struct.unpack(HEADER_FMT, header)
+    packet_num, total_packets, chunk_size, total_size = unpacked_header
+
+    print(f"Packet Number: {packet_num}, Total Packets: {total_packets}, Chunk Size: {chunk_size}, Total Size: {total_size}")
+
+    return data, total_packets
+    
+def main():
+    
+    packets = generate_message_packets(debug=False)
+
+    final_packets = []
+
+    current_packet_num = 0
+    final_packets_len = 1
+
+
+    while current_packet_num < final_packets_len:
+        # Simulate receiving a packet
+        
+        msg = packets[current_packet_num]
+
+        msg = read_message(msg, sps=10)
+
+
+        packet = digital_demodulation(msg, M=4)
+
+        print(packet)
+
+
+        data, total_packets = receive_message_packet(packet)
+        print(f"Received packet {current_packet_num + 1}/{total_packets}")
+
+        # update it
+        final_packets_len = total_packets
+        final_packets.append(data)
+        current_packet_num += 1
+
+    print(f"All packets received: {len(final_packets)}")
+
+    # Depacketize the image data
+    reconstructed_data = depacketize_image_data(final_packets)
+    print(f"Reconstructed data size: {len(reconstructed_data)} bytes")
+
+    # Save the reconstructed image data to a file
+    output_file = "reconstructed_image.jpg"
+    with open(output_file, 'wb') as f:
+        f.write(reconstructed_data)
+
+    print(f"Reconstructed image saved to {output_file}")
+
+if __name__ == "__main__":
+    main()
+    

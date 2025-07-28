@@ -1,6 +1,6 @@
 import struct
 # this is slow :sob: 
-def packetize_image_data(image_data: bytes, packet_size: int=2048):
+def packetize_image_data(image_data: bytes, packet_size: int=1024):
     packets = []
     total_packets=(len(image_data) + packet_size - 1) // packet_size
     for i in range(0, len(image_data), packet_size):
