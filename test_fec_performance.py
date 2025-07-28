@@ -22,7 +22,6 @@ def test_matrix_multiplication_performance():
     # Create test data
     k, n = 223, 255
     G = create_reed_solomon_generator_matrix(k, n, 256)
-    G_T = G.T
     chunk_symbols = np.array([i % 256 for i in range(k)], dtype=np.uint8)
     
     # Pre-compute lookup tables
@@ -32,7 +31,7 @@ def test_matrix_multiplication_performance():
     
     # Time the operation
     start_time = time.time()
-    result = gf_matrix_multiply_optimized(G_T, chunk_symbols, gf_log_array, gf_exp_array)
+    result = gf_matrix_multiply_optimized(G, chunk_symbols, gf_log_array, gf_exp_array)
     end_time = time.time()
     
     print(f"Matrix multiplication time: {end_time - start_time:.4f} seconds")
