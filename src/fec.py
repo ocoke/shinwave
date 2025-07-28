@@ -159,8 +159,6 @@ def encode_image_data(image_data: bytes) -> bytes:
     k = 223
     n = 255
     
-    print(f"[DEBUG] Starting Reed-Solomon encoding for {len(image_data)} bytes...")
-    
     G = create_reed_solomon_generator_matrix(k, n, 256)
     G_T = G.T  # Pre-compute transpose once
     
@@ -169,13 +167,9 @@ def encode_image_data(image_data: bytes) -> bytes:
     gf_exp_array = np.array(gf_exp, dtype=np.uint8)
     
     encoded_chunks = []
-    total_chunks = (len(image_data) + k - 1) // k
     
-    # Process chunks in batches for better efficiency
-    for chunk_idx, i in enumerate(range(0, len(image_data), k)):
-        if chunk_idx % 1000 == 0:
-            print(f"[DEBUG] Processing chunk {chunk_idx + 1}/{total_chunks}")
-            
+    # Process chunks efficiently
+    for i in range(0, len(image_data), k):
         chunk = image_data[i:i + k]
         if len(chunk) < k:
             chunk = chunk + b'\x00' * (k - len(chunk))
@@ -186,7 +180,6 @@ def encode_image_data(image_data: bytes) -> bytes:
         encoded_symbols = gf_matrix_multiply_optimized(G_T, chunk_symbols, gf_log_array, gf_exp_array)
         encoded_chunks.append(bytes(encoded_symbols))
     
-    print(f"[DEBUG] Reed-Solomon encoding completed!")
     return b''.join(encoded_chunks)
 
 
