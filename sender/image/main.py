@@ -26,7 +26,7 @@ def log(message, debug=False):
     if debug:
         print(f"[DEBUG] {message}")
     else:
-        print(message)
+        return
 
 
 def main(debug=False):
@@ -35,7 +35,7 @@ def main(debug=False):
     log("Starting image compression...", debug)
 
     # Compress the image
-    compress_jpg(INPUT_IMG, OUTPUT_IMG, quality=10)
+    compress_jpg(INPUT_IMG, OUTPUT_IMG, quality=20)
 
     log(f"Image compressed and saved to {OUTPUT_IMG}", debug)
 
@@ -60,7 +60,7 @@ def main(debug=False):
 
     log(f"Digital modulation applied to image data, first 64 symbols: {symbols[:64]}", debug)
 
-    log(f"Total processing time: {time.time() - time_start:.2f} seconds", debug)
+    print(f"Total processing time: {time.time() - time_start:.2f} seconds", debug)
 
     # visualize the whole digital modulation
 

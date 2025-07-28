@@ -3,6 +3,7 @@
 
 import os, sys
 import time
+import numpy as np
 
 project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
 if project_root not in sys.path:
@@ -13,6 +14,9 @@ from src.image.compress_jpg import compress_jpg, read_image_compressed
 from src.fec import apply_fec_to_image
 from src.fec import apply_fec_to_image
 from src.comm.digital_mod import digital_modulation
+from src.packetize import packetize_image_data
+
+import matplotlib.pyplot as plt
 
 # The image to be sent
 INPUT_IMG = "assets/test_1_original.jpg" 
@@ -23,7 +27,7 @@ def log(message, debug=False):
     if debug:
         print(f"[DEBUG] {message}")
     else:
-        print(message)
+        return
 
 
 def main(debug=False):
@@ -32,7 +36,7 @@ def main(debug=False):
     log("Starting image compression...", debug)
 
     # Compress the image
-    compress_jpg(INPUT_IMG, OUTPUT_IMG, quality=10)
+    compress_jpg(INPUT_IMG, OUTPUT_IMG, quality=20)
 
     log(f"Image compressed and saved to {OUTPUT_IMG}", debug)
 
@@ -40,25 +44,46 @@ def main(debug=False):
     # Get the flattened image data
     img_data = read_image_compressed(OUTPUT_IMG)
 
+    packets = packetize_image_data(img_data, packet_size=1024)
+
+    for i, packet in enumerate(packets):
+        log(packet[:64], debug)  # Log first 64 bytes of image data for debugging
+
+        rs_img_data = apply_fec_to_image(packet)
+
+        log(f"Reed-Solomon encoded data length: {len(rs_img_data)} bytes", debug)
+        log(f"Original image data length: {len(packet)} bytes", debug)
+
+        log(rs_img_data[:64], debug)  # Log first 64 bytes of RS encoded data for debugging
+        log("Reed-Solomon encoding applied to image data", debug)
+
+        symbols = digital_modulation(rs_img_data, M=4) 
+        # print(symbols)  # Log first 64 symbols for debugging
+
+        log(f"Digital modulation applied to image data, first 64 symbols: {symbols[:64]}", debug)
+
+        
+
+        # visualize the whole digital modulation
+
+        # Sample per symbol
+        sps = 10
+
+        # repeat each symbol sps times
+        symbols_repeated = np.repeat(symbols, sps)
 
 
-    log(img_data[:64], debug)  # Log first 64 bytes of image data for debugging
 
-    rs_img_data = apply_fec_to_image(img_data)
+        # if debug:
+        #     plt.figure(figsize=(10, 5))
+        #     plt.plot(symbols_repeated[:64], marker='o', linestyle='-', markersize=3)
+        #     plt.title("Digital Modulation Symbols")
+        #     plt.xlabel("Symbol Index")
+        #     plt.ylabel("Symbol Value")
+        #     plt.grid()
+        #     plt.show()
 
-    log(f"Reed-Solomon encoded data length: {len(rs_img_data)} bytes", debug)
-    log(f"Original image data length: {len(img_data)} bytes", debug)
-
-    log(rs_img_data[:64], debug)  # Log first 64 bytes of RS encoded data for debugging
-    log("Reed-Solomon encoding applied to image data", debug)
-
-    symbols = digital_modulation(rs_img_data, M=4) 
-    print(symbols)  # Log first 64 symbols for debugging
-
-    log(f"Digital modulation applied to image data, first 64 symbols: {symbols[:64]}", debug)
-
-    log(f"Total processing time: {time.time() - time_start:.2f} seconds", debug)
-
+    print(f"Total processing time: {time.time() - time_start:.2f} seconds")
 
 if __name__ == "__main__":
     debug_mode = "--debug" in sys.argv
