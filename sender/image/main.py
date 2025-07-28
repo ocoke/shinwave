@@ -2,6 +2,7 @@
 # This script will send a compressed image to the receiver
 
 import os, sys
+import time
 
 project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
 if project_root not in sys.path:
@@ -37,10 +38,17 @@ def main(debug=False):
     # Get the flattened image data
     img_data = read_image_flatten(OUTPUT_IMG)
 
+    time_start = time.time()
+
     log(img_data[:64], debug)  # Log first 64 bytes of image data for debugging
 
     rs_img_data = apply_fec_to_image(img_data)
 
+    log(f"Reed-Solomon encoding applied in {time.time() - time_start:.2f} seconds", debug)
+    log(f"Reed-Solomon encoded data length: {len(rs_img_data)} bytes", debug)
+    log(f"Original image data length: {len(img_data)} bytes", debug)
+
+    log(rs_img_data[:64], debug)  # Log first 64 bytes of RS encoded data for debugging
     log("Reed-Solomon encoding applied to image data", debug)
 
 
