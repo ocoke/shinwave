@@ -24,4 +24,15 @@ def depacketize_image_data(packets: list[bytes]):
         reconstructed_data += chunk_data
     return reconstructed_data #type:bytes
 
+def image_to_packets(image_data: bytes, packet_size: int=1024):
+    from .image.compress_jpg import read_image_flatten
+    image_bytes = read_image_flatten(image_data)
+    packets = packetize_image_data(image_bytes, packet_size)
+    return packets
+
+def packets_to_image(packets: list[bytes]):
+    from .image.compress_jpg import read_image_flatten
+    image_bytes = depacketize_image_data(packets)
+    image_data = read_image_flatten(image_bytes)
+    return image_data
 
