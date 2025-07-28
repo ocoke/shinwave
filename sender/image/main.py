@@ -2,7 +2,7 @@
 # This script will send a compressed image to the receiver
 
 import os
-from src.image.compress_jpg import compress_jpg, read_image
+from src.image.compress_jpg import compress_jpg, read_image_flatten
 
 INPUT_IMG = "assets/test_1_original.jpg" 
 OUTPUT_IMG = "assets/.tmp.output.jpg"
@@ -16,4 +16,4 @@ def main():
 
     print(f"Image compressed and saved to {OUTPUT_IMG}")
 
-    img_data = read_image(OUTPUT_IMG)
+    img_data = read_image_flatten(OUTPUT_IMG)

@@ -1,6 +1,7 @@
 # Compress JPG images
 
 import os
+import struct
 import numpy as np
 from PIL import Image
 
@@ -15,14 +16,34 @@ def compress_jpg(input_path, output_path, quality=50):
         img.save(output_path, "JPEG", quality=quality, optimize=True)
         print(f"Compressed {input_path} and saved to {output_path} with quality={quality}")
 
-def read_image(file_path):
+def read_image_flatten(file_path):
     # read jpg as bytes
     # INPUT: file_path: str
-    # OUTPUT: list of pixel values
+    # OUTPUT: bytes: the header and the flattened image data
+
     img = Image.open(file_path).convert('RGB')
-    data = np.array(img).flatten().tolist()
-    return data
- 
+    arr = np.array(img, dtype=np.uint8)
+
+    # get the shape of the image
+    H, W, C = arr.shape
+
+    # flatten the image
+    data = arr.flatten()
+
+    # the number of symbols for reed-solomon encoding
+    k = 223
+
+    # the padding of 0 that we need to add so that the length of data is a multiple of k
+    # because the reed-solomon function is not handling this
+    pad_len = (-len(data)) % k
+
+    flat = np.concatenate([data, np.zeros(pad_len, dtype=np.uint8)])
+
+    # put the shape and length of padding into the header
+    header = struct.pack('>4I', H, W, C, pad_len)  
+
+    return header + flat.tobytes()
+
 
 if __name__ == "__main__":
     input_file = "assets/test_1_original.jpg"  # Replace with your input file path
