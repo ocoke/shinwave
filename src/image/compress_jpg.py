@@ -8,15 +8,20 @@ from PIL import Image
 max_size = 1080
 
 
-def compress_jpg(input_path, output_path, quality=50):
+def compress_jpg(input_path: str, output_path: str, quality=50) -> bool:
     with Image.open(input_path) as img:
         img = img.convert("RGB")
         while img.height > max_size:
             img = img.resize((img.width // 2, img.height // 2), Image.LANCZOS)
         img.save(output_path, "JPEG", quality=quality, optimize=True)
         print(f"Compressed {input_path} and saved to {output_path} with quality={quality}")
+        return True
 
-def read_image_flatten(file_path):
+def read_image_flatten(file_path: str) -> bytes:
+    """
+    Reads a JPEG image and returns its flattened byte representation,
+    including the shape of the image and padding in the header.
+    """
     # read jpg as bytes
     # INPUT: file_path: str
     # OUTPUT: bytes: the header and the flattened image data
