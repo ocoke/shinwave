@@ -117,7 +117,7 @@ def main():
         original_jpeg_data = reconstructed_data
 
     # Save the reconstructed image data to a file
-    output_file = "reconstructed_image.jpg"
+    output_file = "assets/reconstructed_image.tmp.jpg"
     with open(output_file, 'wb') as f:
         f.write(original_jpeg_data)
 
