@@ -89,7 +89,7 @@ def load_matrix_from_cache():
     """Load the pre-computed matrix inverse from disk."""
     # Look for cache file in project root
     project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-    cache_file = os.path.join(project_root, "rs_matrix_inverse_cache.pkl")
+    cache_file = os.path.join(project_root, "src/utils/rs_matrix_inverse_cache.pkl")
     
     try:
         if os.path.exists(cache_file):
