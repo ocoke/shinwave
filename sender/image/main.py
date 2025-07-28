@@ -10,6 +10,7 @@ if project_root not in sys.path:
 
 from src.image.compress_jpg import compress_jpg, read_image_flatten
 from src.fec import apply_fec_to_image
+from src.fec import apply_fec_to_image
 
 # The image to be sent
 INPUT_IMG = "assets/test_1_original.jpg" 
@@ -23,6 +24,7 @@ def log(message, debug=False):
         print(message)
 
 
+def main(debug=False):
 def main(debug=False):
     os.makedirs(os.path.dirname(OUTPUT_IMG), exist_ok=True)
     
