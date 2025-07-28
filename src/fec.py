@@ -71,17 +71,38 @@ init_gf()
 # chatgpt did the inverse logic bc i was lazy + the matrix multiply
 
 def gf_matrix_multiply(A, b):
-    result = []
+    # Convert inputs to numpy arrays
+    b_array = np.array(b, dtype=np.uint8)
+    
+    # Pre-convert gf_log and gf_exp to numpy arrays for faster access
+    gf_log_array = np.array(gf_log, dtype=np.uint16)
+    gf_exp_array = np.array(gf_exp, dtype=np.uint8)
+    
+    # Initialize result
+    result = np.zeros(A.shape[0], dtype=np.uint8)
+    
+    # Find all non-zero elements in A and b to avoid zero multiplication
+    A_nonzero = A != 0
+    b_nonzero = b_array != 0
+    
+    # For each row of A
     for i in range(A.shape[0]):
-        sum_val = 0
-        for j in range(A.shape[1]):
-            if A[i, j] == 0 or b[j] == 0:
-                mult_result = 0
-            else:
-                mult_result = gf_exp[(gf_log[A[i, j]] + gf_log[b[j]]) % 255]
-            sum_val = sum_val ^ mult_result
-        result.append(sum_val)
-    return result
+        # Get non-zero elements for this row
+        row_mask = A_nonzero[i, :] & b_nonzero
+        
+        if np.any(row_mask):
+            # Get the values
+            A_vals = A[i, row_mask]
+            b_vals = b_array[row_mask]
+            
+            # Galois field multiplication: gf_exp[(gf_log[a] + gf_log[b]) % 255]
+            log_sum = (gf_log_array[A_vals] + gf_log_array[b_vals]) % 255
+            mult_results = gf_exp_array[log_sum]
+            
+            # XOR reduction
+            result[i] = np.bitwise_xor.reduce(mult_results) if len(mult_results) > 0 else 0
+    
+    return result.tolist()
 
 
 def gf_matrix_inverse(A):
@@ -138,20 +159,64 @@ def encode_image_data(image_data: bytes) -> bytes:
     k = 223
     n = 255
     
+    print(f"[DEBUG] Starting Reed-Solomon encoding for {len(image_data)} bytes...")
+    
     G = create_reed_solomon_generator_matrix(k, n, 256)
+    G_T = G.T  # Pre-compute transpose once
+    
+    # Pre-convert gf_log and gf_exp to numpy arrays once
+    gf_log_array = np.array(gf_log, dtype=np.uint16)
+    gf_exp_array = np.array(gf_exp, dtype=np.uint8)
     
     encoded_chunks = []
+    total_chunks = (len(image_data) + k - 1) // k
     
-    for i in range(0, len(image_data), k):
+    # Process chunks in batches for better efficiency
+    for chunk_idx, i in enumerate(range(0, len(image_data), k)):
+        if chunk_idx % 1000 == 0:
+            print(f"[DEBUG] Processing chunk {chunk_idx + 1}/{total_chunks}")
+            
         chunk = image_data[i:i + k]
         if len(chunk) < k:
             chunk = chunk + b'\x00' * (k - len(chunk))
         
-        chunk_symbols = list(chunk)
-        encoded_symbols = gf_matrix_multiply(G, chunk_symbols)
+        chunk_symbols = np.array(list(chunk), dtype=np.uint8)
+        
+        # Optimized matrix multiplication
+        encoded_symbols = gf_matrix_multiply_optimized(G_T, chunk_symbols, gf_log_array, gf_exp_array)
         encoded_chunks.append(bytes(encoded_symbols))
     
+    print(f"[DEBUG] Reed-Solomon encoding completed!")
     return b''.join(encoded_chunks)
+
+
+def gf_matrix_multiply_optimized(A, b, gf_log_array, gf_exp_array):
+    """Optimized galois field matrix multiplication with pre-computed lookup tables."""
+    # Find all non-zero elements in A and b to avoid zero multiplication
+    A_nonzero = A != 0
+    b_nonzero = b != 0
+    
+    # Initialize result
+    result = np.zeros(A.shape[0], dtype=np.uint8)
+    
+    # For each row of A
+    for i in range(A.shape[0]):
+        # Get non-zero elements for this row
+        row_mask = A_nonzero[i, :] & b_nonzero
+        
+        if np.any(row_mask):
+            # Get the values
+            A_vals = A[i, row_mask]
+            b_vals = b[row_mask]
+            
+            # Galois field multiplication: gf_exp[(gf_log[a] + gf_log[b]) % 255]
+            log_sum = (gf_log_array[A_vals] + gf_log_array[b_vals]) % 255
+            mult_results = gf_exp_array[log_sum]
+            
+            # XOR reduction
+            result[i] = np.bitwise_xor.reduce(mult_results) if len(mult_results) > 0 else 0
+    
+    return result.tolist()
 
 
 def decode_image_data(encoded_data: bytes) -> bytes:
