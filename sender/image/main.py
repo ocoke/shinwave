@@ -1,19 +1,49 @@
 # The main script for ShinWave sender application
 # This script will send a compressed image to the receiver
 
-import os
+import os, sys
+
+project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
+if project_root not in sys.path:
+    sys.path.insert(0, project_root)
+
+    
 from src.image.compress_jpg import compress_jpg, read_image_flatten
+from src.fec import apply_fec_to_image
 
+# The image to be sent
 INPUT_IMG = "assets/test_1_original.jpg" 
-OUTPUT_IMG = "assets/.tmp.output.jpg"
+# The temporary output image
+OUTPUT_IMG = "assets/.output.jpg.tmp"
 
-def main():
+def log(message, debug=False):
+    if debug:
+        print(f"[DEBUG] {message}")
+    else:
+        print(message)
+
+
+def main(debug=False):
     os.makedirs(os.path.dirname(OUTPUT_IMG), exist_ok=True)
     
-    print("Starting image compression...")
+    log("Starting image compression...", debug)
 
+    # Compress the image
     compress_jpg(INPUT_IMG, OUTPUT_IMG, quality=75)
 
-    print(f"Image compressed and saved to {OUTPUT_IMG}")
+    log(f"Image compressed and saved to {OUTPUT_IMG}", debug)
 
+    # Get the flattened image data
     img_data = read_image_flatten(OUTPUT_IMG)
+
+    log(img_data, debug)  # Log first 64 bytes of image data for debugging
+
+    rs_img_data = apply_fec_to_image(img_data)
+
+    log("Reed-Solomon encoding applied to image data", debug)
+
+
+if __name__ == "__main__":
+    debug_mode = "--debug" in sys.argv
+    main(debug=debug_mode)
+    log("Image processing complete.", debug=debug_mode)
