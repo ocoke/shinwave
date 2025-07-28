@@ -177,7 +177,7 @@ def encode_image_data(image_data: bytes) -> bytes:
         chunk_symbols = np.array(list(chunk), dtype=np.uint8)
         
         # Optimized matrix multiplication
-        encoded_symbols = gf_matrix_multiply_optimized(G_T, chunk_symbols, gf_log_array, gf_exp_array)
+        encoded_symbols = gf_matrix_multiply_optimized(G, chunk_symbols, gf_log_array, gf_exp_array)
         encoded_chunks.append(bytes(encoded_symbols))
     
     return b''.join(encoded_chunks)

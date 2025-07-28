@@ -25,7 +25,6 @@ def log(message, debug=False):
 
 
 def main(debug=False):
-def main(debug=False):
     os.makedirs(os.path.dirname(OUTPUT_IMG), exist_ok=True)
     
     log("Starting image compression...", debug)
