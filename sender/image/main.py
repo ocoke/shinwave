@@ -16,4 +16,4 @@ def main():
 
     print(f"Image compressed and saved to {OUTPUT_IMG}")
 
-    
+    img_data = read_image(OUTPUT_IMG)
