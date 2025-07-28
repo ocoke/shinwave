@@ -19,7 +19,7 @@ def read_image(file_path):
     # read jpg as bytes
     # INPUT: file_path: str
     # OUTPUT: list of pixel values
-    img = Image.open('image.png').convert('RGB')
+    img = Image.open(file_path).convert('RGB')
     data = np.array(img).flatten().tolist()
     return data
  
