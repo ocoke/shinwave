@@ -53,6 +53,26 @@ def init_gf():
 
 init_gf()
 
+# Pre-compute Reed-Solomon generator matrix and its inverse for performance
+# This avoids recomputing the same matrix inverse for every decode operation
+_RS_K = 223
+_RS_N = 255
+_RS_FIELD_SIZE = 256
+
+# Cache for the generator matrix and its inverse
+_cached_G = None
+_cached_G_inv = None
+
+def _ensure_rs_matrices():
+    """Ensure the Reed-Solomon matrices are computed and cached."""
+    global _cached_G, _cached_G_inv
+    if _cached_G is None or _cached_G_inv is None:
+        _cached_G = create_reed_solomon_generator_matrix(_RS_K, _RS_N, _RS_FIELD_SIZE)
+        G_sub = _cached_G[:_RS_K, :]  # Create the k x k sub-matrix
+        _cached_G_inv = gf_matrix_inverse(G_sub)  # Calculate the inverse once
+        if _cached_G_inv is None:
+            raise ValueError("Failed to compute inverse of generator matrix.")
+
 # chatgpt did the inverse logic bc i was lazy + the matrix multiply
 
 def gf_matrix_multiply(A, b):
@@ -140,11 +160,12 @@ def gf_matrix_inverse(A):
 
 
 def encode_image_data(image_data: bytes) -> bytes:
-
-    k = 223
-    n = 255
+    # Use cached matrices for better performance
+    _ensure_rs_matrices()
+    k = _RS_K
+    n = _RS_N
     
-    G = create_reed_solomon_generator_matrix(k, n, 256)
+    G = _cached_G
     G_T = G.T  # Pre-compute transpose once
     
     # Pre-convert gf_log and gf_exp to numpy arrays once
@@ -199,16 +220,13 @@ def gf_matrix_multiply_optimized(A, b, gf_log_array, gf_exp_array):
 
 
 def decode_image_data(encoded_data: bytes) -> bytes:
-    k = 223
-    n = 255
+    # Use cached matrices for much better performance
+    _ensure_rs_matrices()
+    k = _RS_K
+    n = _RS_N
     
-    # pre-compute
-    G = create_reed_solomon_generator_matrix(k, n, 256)
-    G_sub = G[:k, :] # Create the k x k sub-matrix
-    G_inv = gf_matrix_inverse(G_sub) # Calculate the slow inverse ONCE.
-    
-    if G_inv is None:
-        raise ValueError("Failed to compute inverse of generator matrix.")
+    # Use pre-computed matrices instead of computing them each time
+    G_inv = _cached_G_inv
 
     decoded_chunks = []
     
@@ -234,4 +252,5 @@ def apply_fec_to_image(image_bytes: bytes) -> bytes:
     return encode_image_data(image_bytes)
 
 
-
+# Initialize the cached matrices when the module is loaded
+_ensure_rs_matrices()
