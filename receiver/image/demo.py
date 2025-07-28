@@ -59,10 +59,8 @@ def main():
         
         msg = packets[current_packet_num]
 
-        msg = read_message(msg, sps=10)
+        packet = read_message(msg, M=4, sps=10)
 
-
-        packet = digital_demodulation(msg, M=4)
 
         print(packet)
 

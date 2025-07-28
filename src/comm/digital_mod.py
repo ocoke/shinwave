@@ -31,7 +31,7 @@ def digital_modulation(data: bytes, M: int) -> tuple[np.ndarray, int]:
 
     modulated_signal = levels[symbols]
 
-    return modulated_signal.astype(np.float32), original_bit_len
+    return modulated_signal.astype(np.float32), pad
 
 
 
