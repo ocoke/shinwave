@@ -50,6 +50,29 @@ def read_image_flatten(file_path: str) -> bytes:
     return header + flat.tobytes()
 
 
+def read_image_compressed(file_path: str) -> bytes:
+    """
+    Reads the raw compressed bytes of a JPEG file and adds a header 
+    with padding information for FEC.
+    """
+
+    with open(file_path, 'rb') as f:
+        compressed_data = f.read()
+
+    # the fec block size, 223 for now (255 - 32)
+    k = 223
+
+    # add padding to the compressed data
+    pad_len = (-len(compressed_data)) % k
+    padding = bytes([0] * pad_len)
+
+    # the header contains the padding length
+    header = struct.pack('>I', pad_len)  
+
+    # return the bit
+    return header + compressed_data + padding
+
+
 if __name__ == "__main__":
     input_file = "assets/test_1_original.jpg"  # Replace with your input file path
     output_file = "assets/output.jpg"  # Replace with your desired output file path

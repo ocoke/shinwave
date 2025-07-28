@@ -9,7 +9,7 @@ if project_root not in sys.path:
     sys.path.insert(0, project_root)
 
 
-from src.image.compress_jpg import compress_jpg, read_image_flatten
+from src.image.compress_jpg import compress_jpg, read_image_compressed
 from src.fec import apply_fec_to_image
 from src.fec import apply_fec_to_image
 
@@ -36,7 +36,7 @@ def main(debug=False):
     log(f"Image compressed and saved to {OUTPUT_IMG}", debug)
 
     # Get the flattened image data
-    img_data = read_image_flatten(OUTPUT_IMG)
+    img_data = read_image_compressed(OUTPUT_IMG)
 
     time_start = time.time()
 
