@@ -49,8 +49,14 @@ def receive_message_packet(packet):
 
     print(f"Packet Number: {packet_num}, Total Packets: {total_packets}, Chunk Size: {chunk_size}, Total Size: {total_size}")
 
-    # Return the full packet data with header, not just the data part
-    return app_packet_bytes, packet_num, total_packets
+    # The FEC decoded data contains the original packet with potential padding
+    # We need to extract only the valid data based on the header
+    # The valid packet size is header_size + chunk_size
+    valid_packet_size = header_size + chunk_size
+    original_packet = app_packet_bytes[:valid_packet_size]
+
+    # Return the original packet data without FEC padding
+    return original_packet, packet_num, total_packets
     
 def main():
     
@@ -92,7 +98,8 @@ def main():
     reconstructed_data = depacketize_image_data(sorted_data)
     print(f"Reconstructed data size: {len(reconstructed_data)} bytes")
 
-    # Extract the original JPEG data by removing FEC header and padding
+    # The reconstructed data contains the FEC header and padding added by read_image_compressed()
+    # We need to remove the 4-byte header and any padding to get the original JPEG
     if len(reconstructed_data) >= 4:
         # Read the FEC padding length from the header
         pad_len = struct.unpack('>I', reconstructed_data[:4])[0]
