@@ -50,7 +50,7 @@ def receive_message_packet(packet):
 
     print(f"Packet Number: {packet_num}, Total Packets: {total_packets}, Chunk Size: {chunk_size}, Total Size: {total_size}")
 
-    return data, total_packets
+    return data, packet_num, total_packets
     
 def main():
     
@@ -69,12 +69,12 @@ def main():
 
 
 
-        data, total_packets = receive_message_packet(msg)
-        print(f"Received packet {current_packet_num + 1}/{total_packets}")
+        data, packet_num, total_packets = receive_message_packet(msg)
+        print(f"Received packet {packet_num + 1}/{total_packets}")
 
         # update it
         final_packets_len = total_packets
-        final_packets.append(data)
+        final_packets.append((packet_num, data))
         current_packet_num += 1
 
         print(f"Time taken for packet {current_packet_num}: {time.time() - start_time:.2f} seconds")
@@ -82,8 +82,14 @@ def main():
 
     print(f"All packets received: {len(final_packets)}")
 
+    # Sort packets by packet number before depacketizing
+    final_packets.sort(key=lambda x: x[0])
+    
+    # Extract just the data from the sorted packets
+    sorted_data = [p[1] for p in final_packets]
+
     # Depacketize the image data
-    reconstructed_data = depacketize_image_data(final_packets)
+    reconstructed_data = depacketize_image_data(sorted_data)
     print(f"Reconstructed data size: {len(reconstructed_data)} bytes")
 
     # Save the reconstructed image data to a file
