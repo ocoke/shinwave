@@ -14,8 +14,9 @@ def compress_jpg(input_path, output_path, quality=50):
         img.save(output_path, "JPEG", quality=quality, optimize=True)
         print(f"Compressed {input_path} and saved to {output_path} with quality={quality}")
 
+
 if __name__ == "__main__":
     input_file = "assets/test_1_original.jpg"  # Replace with your input file path
-    output_file = "output.jpg"  # Replace with your desired output file path
+    output_file = "assets/output.jpg"  # Replace with your desired output file path
     compress_jpg(input_file, output_file, quality=75)
     print("Compression complete.")
