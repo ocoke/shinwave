@@ -103,16 +103,19 @@ def main(debug=False):
         
         sdr.tx(packet_data.astype(np.complex64))
         log(f"Transmitted packet {i+1} with {len(packet_data)} samples", debug)
+        
+        sdr.rx_buffer_size = len(packet_data)
 
         rx_signal = sdr.rx()
+        
+        print(rx_signal)
 
         log(f"Received {len(rx_signal)} samples", debug)
 
         processed_packets.append(len(rx_signal))
+        time.sleep(0.1)
         
 
-        
-    print(f"Transmission complete: {time.time() - time_start:.2f} seconds")
     
     
     final_packets = []
