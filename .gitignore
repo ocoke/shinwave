@@ -21,3 +21,5 @@ __pycache__/
 *.tmp.jpg
 
 *.mp4
+
+.shinwave_cache/

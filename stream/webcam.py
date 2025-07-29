@@ -17,7 +17,7 @@ process = (
            s=f'{w}x{h}', framerate=30)
     .filter('fps', fps=15, round='down')
     .filter('scale', w//2, h//2)
-    .output('out%03d.mp4',
+    .output('.shinwave_cache/seq%03d.mp4',
             format='segment',
             segment_time=5,
             reset_timestamps=1,
