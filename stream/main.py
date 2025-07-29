@@ -86,3 +86,7 @@ finally:
     cv2.destroyAllWindows()
     process.stdin.close()
     process.wait()
+
+    # to clean up the cache directory
+    for file in os.listdir(".shinwave_cache"):
+        os.remove(os.path.join(".shinwave_cache", file))
