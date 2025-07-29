@@ -22,7 +22,7 @@ from src.comm.create_message import create_message
 from src.comm.read_message import read_message
 
 
-INPUT_IMG = "assets/test_1_original.jpg"
+INPUT_IMG = "assets/myfavalbum.jpg"
 OUTPUT_IMG = "assets/.output.jpg.tmp"
 RECONSTRUCTED_IMG = "assets/reconstructed_image.tmp.jpg"
 
@@ -41,12 +41,13 @@ T = ts * sps  # time between data symbols (seconds per symbol)
 # Initialize transmitter and receiver.
 # ---------------------------------------------------------------
 tx = Pluto("usb:0.1.5")  # change to your Pluto device
-tx.tx_gain = 30  # set the transmitter gain
+tx.tx_gain = 70  # set the transmitter gain
+
 
 rx = tx
 # Uncomment the line below to use different Pluto devices for tx and rx
 # rx = Pluto("usb:7.6.5")
-rx.rx_gain = 15  # set the receiver gain
+rx.rx_gain = 45  # set the receiver gain
 
 # %%
 # ---------------------------------------------------------------
@@ -105,13 +106,18 @@ def receive_message_packet(packet):
 def main():
     print("Starting image compression...")
     time_start = time.time()
-    compress_jpg(INPUT_IMG, OUTPUT_IMG, quality=20)
+    compress_jpg(INPUT_IMG, OUTPUT_IMG, quality=5)
 
     print(f"Image compression completed in {time.time() - time_start:.2f} seconds")
     
     time_start = time.time()
     img_data = read_image_compressed(OUTPUT_IMG)
-    packets = packetize_image_data(img_data, packet_size=1024)
+    packets = packetize_image_data(img_data, packet_size=128)
+
+    # add a dummy packet at the very end with same size as the others
+    # dummy_packet = np.zeros(1024, dtype=np.uint8)
+    # packets.append(dummy_packet)
+    
 
     final_packets = []
 
@@ -131,12 +137,24 @@ def main():
 
         system.transmit_signal(transmit_signal)
 
-        print("Transmitted packet with symbols:", symbols[:64])  # Log first 64 symbols for debugging
+        # print("Transmitted packet with symbols:", symbols[:64])  # Log first 64 symbols for debugging
 
         receive_signal = system.receive_signal()
-        print("Received signal with symbols:", receive_signal[:64])
+        # print("Received signal with symbols:", receive_signal[:64])
+
+
 
         packet_data, packet_num, total_packets = receive_message_packet(receive_signal)
+
+        final_packets_len = total_packets
+
+        print('total packets: ', total_packets)
+        print('total symbols in the packet: ', len(receive_signal))
+
+        # if i == final_packets_len:
+        #     print("Last packet received, is a dummy one, throw it away...")
+        #     break
+
 
         if packet_data is None:
             print(f"Skipping corrupted packet {current_packet_num + 1}")
@@ -146,7 +164,7 @@ def main():
         print(f"Received packet {packet_num + 1}/{total_packets}")
 
         # update it
-        final_packets_len = total_packets
+       
         final_packets.append((packet_num, packet_data))
         current_packet_num += 1
 
@@ -176,6 +194,7 @@ def main():
         plt.legend()
 
         plt.savefig(f"assets/transmit_receive_signals_{current_packet_num}.png")
+        # plt.show()
 
         # take every sps-th sample
         receive_symbols = receive_signal[sps // 2 :: sps]
