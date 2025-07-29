@@ -1,3 +1,6 @@
+"""
+This is the test code for capturing webcam live streams and encoding them into multiple video files.
+"""
 import cv2
 import ffmpeg
 
