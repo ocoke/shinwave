@@ -23,43 +23,57 @@ from src.comm.read_message import read_message
 
 import struct
 
+# Configuration: Set to True to simulate transmission errors for testing error handling
+SIMULATE_ERRORS = False
+
 HEADER_FMT  = '>IIII'
 HEADER_SIZE = struct.calcsize(HEADER_FMT)
 
 def receive_message_packet(packet):
     # Process the received packet
+    try:
+        fec_encoded = read_message(packet, M=4, sps=10)
+        app_packet_bytes = decode_image_data(fec_encoded)
 
-    fec_encoded = read_message(packet, M=4, sps=10)
+        if len(app_packet_bytes) < HEADER_SIZE:
+            return None, None, None
 
-    app_packet_bytes = decode_image_data(fec_encoded)
+        # extract the header info for logging
+        # in this case, the header is 16 bytes
+        header_size = HEADER_SIZE
 
+        header = app_packet_bytes[:header_size]
 
-    if len(app_packet_bytes) < HEADER_SIZE:
-        raise ValueError(f"Received data is too short ({len(app_packet_bytes)} bytes) to contain a header.")
+        # unpack the header
+        unpacked_header = struct.unpack(HEADER_FMT, header)
+        packet_num, total_packets, chunk_size, total_size = unpacked_header
 
-    # extract the header info for logging
-    # in this case, the header is 16 bytes
-    header_size = HEADER_SIZE
+        print(f"Packet Number: {packet_num}, Total Packets: {total_packets}, Chunk Size: {chunk_size}, Total Size: {total_size}")
 
-    header = app_packet_bytes[:header_size]
+        # Validate that the packet header makes sense
+        # Packet numbers should be reasonable and chunk size should be positive but not too large
+        if packet_num < 0 or packet_num > 100000 or total_packets < 1 or total_packets > 100000 or chunk_size < 0 or chunk_size > 10000:
+            print(f"Warning: Invalid packet header detected, skipping packet (num={packet_num}, total={total_packets}, chunk_size={chunk_size})")
+            return None, None, None
 
-    # unpack the header
-    unpacked_header = struct.unpack(HEADER_FMT, header)
-    packet_num, total_packets, chunk_size, total_size = unpacked_header
+        # The FEC decoded data contains the original packet with potential padding
+        # We need to extract only the valid data based on the header
+        # The valid packet size is header_size + chunk_size
+        valid_packet_size = header_size + chunk_size
+        if valid_packet_size > len(app_packet_bytes):
+            print(f"Warning: Packet claims to be larger than available data, skipping packet")
+            return None, None, None
+            
+        original_packet = app_packet_bytes[:valid_packet_size]
 
-    print(f"Packet Number: {packet_num}, Total Packets: {total_packets}, Chunk Size: {chunk_size}, Total Size: {total_size}")
-
-    # The FEC decoded data contains the original packet with potential padding
-    # We need to extract only the valid data based on the header
-    # The valid packet size is header_size + chunk_size
-    valid_packet_size = header_size + chunk_size
-    original_packet = app_packet_bytes[:valid_packet_size]
-
-    # Return the original packet data without FEC padding
-    return original_packet, packet_num, total_packets
+        # Return the original packet data without FEC padding
+        return original_packet, packet_num, total_packets
+        
+    except Exception as e:
+        print(f"Warning: Failed to decode packet due to error: {e}")
+        return None, None, None
     
-def main():
-    
+def main():    
     packets = generate_message_packets(debug=False)
 
     final_packets = []
@@ -72,10 +86,22 @@ def main():
         # Simulate receiving a packet
         
         msg = packets[current_packet_num]
+        
+        # Simulate transmission errors
+        if SIMULATE_ERRORS and np.random.rand() < 0.6:  
+            # each value in the msg[] can be 0.2 +- off
+            msg += np.random.uniform(-0.45, 0.45, size=msg.shape)
 
 
 
         packet_data, packet_num, total_packets = receive_message_packet(msg)
+        
+        # Skip corrupted packets
+        if packet_data is None:
+            print(f"Skipping corrupted packet {current_packet_num + 1}")
+            current_packet_num += 1
+            continue
+            
         print(f"Received packet {packet_num + 1}/{total_packets}")
 
         # update it
@@ -86,10 +112,16 @@ def main():
         print(f"Time taken for packet {current_packet_num}: {time.time() - start_time:.2f} seconds")
         start_time = time.time()
 
-    print(f"All packets received: {len(final_packets)}")
+    print(f"Successfully received {len(final_packets)} out of {final_packets_len} packets")
 
     # Sort packets by packet number before depacketizing
     final_packets.sort(key=lambda x: x[0])
+    
+    # Check for missing packets and warn the user
+    received_packet_nums = set(p[0] for p in final_packets)
+    missing_packets = [i for i in range(final_packets_len) if i not in received_packet_nums]
+    if missing_packets:
+        print(f"Warning: Missing {len(missing_packets)} packets: {missing_packets[:10]}{'...' if len(missing_packets) > 10 else ''}")
     
     # Extract just the data from the sorted packets
     sorted_data = [p[1] for p in final_packets]
