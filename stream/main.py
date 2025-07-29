@@ -40,7 +40,7 @@ process = (
     ffmpeg
     .input('pipe:', format='rawvideo', pix_fmt='bgr24',
            s=f'{w}x{h}', framerate=30)
-    .filter('fps', fps=15, round='down') # fps=15
+    .filter('fps', fps=5, round='down') # fps=15
     .filter('scale', w//2, h//2) # scale down to half resolution
     .output('.shinwave_cache/seq%03d.mp4',
             format='segment',
@@ -48,9 +48,9 @@ process = (
             reset_timestamps=1,
             vcodec='h264_videotoolbox', # the hardware encoder on mac
             pix_fmt='yuv420p',
-            r=15,
+            r=5,
             preset='ultrafast',
-            video_bitrate='200k', # a very low bitrate
+            video_bitrate='100k', # a very low bitrate
             maxrate='250k',
             bufsize='500k')
     .overwrite_output()

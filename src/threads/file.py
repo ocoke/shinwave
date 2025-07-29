@@ -47,7 +47,7 @@ class FileProcessingThread(threading.Thread):
                 max_idx = max(idxs) # get the latest index
                 # (the latest file is unfinished)
                 # anything strictly below max_idx is finished
-                
+
                 to_process = sorted(i for i in idxs
                                     if i < max_idx and i not in self.processed_idxs)
 
@@ -69,7 +69,7 @@ class FileProcessingThread(threading.Thread):
                     print(f"Read {len(video_data)} bytes from {filename} in {time.time() - time_start:.2f} seconds")
                     
                     # packetize the video data
-                    packets = packetize_image_data(video_data, packet_size=1024)
+                    packets = packetize_image_data(video_data, packet_size=128)
 
                     print(f"Packetized {filename} into {len(packets)} packets {time.time() - time_start:.2f} seconds")
 
@@ -87,7 +87,7 @@ class FileProcessingThread(threading.Thread):
                         print(len(packet_data), "samples in packet", i+1)
 
                     # after sending all the packets we can delete the cache file
-                    os.remove(filepath)
+                    # os.remove(filepath)
                     print(f"Processed and removed {filename} after {time.time() - time_start:.2f} seconds")
 
                     self.processed_idxs.add(idx)
