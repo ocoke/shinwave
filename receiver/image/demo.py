@@ -24,7 +24,7 @@ from src.comm.read_message import read_message
 import struct
 
 # Configuration: Set to True to simulate transmission errors for testing error handling
-SIMULATE_ERRORS = False
+SIMULATE_ERRORS = True
 
 HEADER_FMT  = '>IIII'
 HEADER_SIZE = struct.calcsize(HEADER_FMT)
@@ -88,14 +88,9 @@ def main():
         msg = packets[current_packet_num]
         
         # Simulate transmission errors
-        if SIMULATE_ERRORS and np.random.rand() < 0.6:  
+        if SIMULATE_ERRORS and np.random.rand() < 0.4:  
             # each value in the msg[] can be 0.2 +- off
-            msg += np.random.uniform(-0.45, 0.45, size=msg.shape)
-
-        # apply random loss
-        if np.random.rand() < 0.6:  
-            # each value in the msg[] can be 0.2 +- off
-            msg += np.random.uniform(-0.45, 0.45, size=msg.shape)
+            msg += np.random.uniform(-0.4, 0.4, size=msg.shape)
 
         packet_data, packet_num, total_packets = receive_message_packet(msg)
         

@@ -19,7 +19,8 @@ from src.comm.create_message import create_message
 import matplotlib.pyplot as plt
 
 # The image to be sent
-INPUT_IMG = "assets/test_1_original.jpg" 
+# INPUT_IMG = "assets/test_1_original.jpg" 
+INPUT_IMG = "assets/charmbyclairo.png" 
 # The temporary output image
 OUTPUT_IMG = "assets/.output.jpg.tmp"
 
