@@ -51,13 +51,15 @@ class FileProcessingThread(threading.Thread):
                             print(f"New segment ready: {filename} | Size: {file_size / 1024:.2f} KB")
                             # Placeholder for more processing (e.g., sending the file)
 
-
+                            time_start = time.time()
                             # we read the video as bytes
                             # although the function is named read_image_compressed, it can handle video files as well
                             video_data = read_image_compressed(filepath)
                             
                             # packetize the video data
                             packets = packetize_image_data(video_data, packet_size=1024)
+
+                            print(f"Packetized {filename} into {len(packets)} packets {time.time() - time_start:.2f} seconds")
 
                             for i, packet in enumerate(packets):
                                 # apply reed-solomon encoding to each packet
@@ -71,7 +73,13 @@ class FileProcessingThread(threading.Thread):
 
                                 # TODO: send the packet_data via SDR
 
+                                print(len(packet_data), "samples in packet", i+1)
 
+
+
+                            # after sending all the packets we can delete the cache file
+                            os.remove(filepath)
+                            print(f"Processed and removed {filename} after {time.time() - time_start:.2f} seconds")
 
 
 
