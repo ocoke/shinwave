@@ -5,8 +5,14 @@ def packetize_image_data(image_data: bytes, packet_size: int=1024):
     total_packets=(len(image_data) + packet_size - 1) // packet_size
     for i in range(0, len(image_data), packet_size):
         chunk = image_data[i:i+packet_size]
+        original_chunk_size = len(chunk)
+        
+        # Pad the chunk to packet_size for uniform transmission size
+        if len(chunk) < packet_size:
+            chunk = chunk + b'\x00' * (packet_size - len(chunk))
+        
         packet_num = i // packet_size
-        header = struct.pack('>IIII', packet_num, total_packets, len(chunk), len(image_data))
+        header = struct.pack('>IIII', packet_num, total_packets, original_chunk_size, len(image_data))
         packet = header + chunk
         packets.append(packet)
     return packets # type:list[bytes] btw (I didn't wanna write an arrow bc too much work)! 
