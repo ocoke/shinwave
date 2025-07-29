@@ -22,7 +22,7 @@ from src.comm.create_message import create_message
 from src.comm.read_message import read_message
 
 
-INPUT_IMG = "assets/myfavalbum.jpg"
+INPUT_IMG = "assets/charmbyclairo.png"
 OUTPUT_IMG = "assets/.output.jpg.tmp"
 RECONSTRUCTED_IMG = "assets/reconstructed_image.tmp.jpg"
 
@@ -49,6 +49,9 @@ rx = tx
 # rx = Pluto("usb:7.6.5")
 rx.rx_gain = 45  # set the receiver gain
 
+tx.carrier_frequency = 815e6  # set the transmitter frequency
+rx.carrier_frequency = tx.carrier_frequency  # set the receiver frequency to match the transmitter
+
 # %%
 # ---------------------------------------------------------------
 # Initialize digital communication system and define system parameters.
@@ -61,7 +64,7 @@ system.set_receiver(rx)
 def receive_message_packet(packet):
     # Process the received packet
     try:
-        fec_encoded = read_message(packet, M=4, sps=10)
+        fec_encoded = read_message(packet, M=4, sps=sps)
         app_packet_bytes = decode_image_data(fec_encoded)
 
         if len(app_packet_bytes) < HEADER_SIZE:
@@ -106,7 +109,7 @@ def receive_message_packet(packet):
 def main():
     print("Starting image compression...")
     time_start = time.time()
-    compress_jpg(INPUT_IMG, OUTPUT_IMG, quality=5)
+    compress_jpg(INPUT_IMG, OUTPUT_IMG, quality=20)
 
     print(f"Image compression completed in {time.time() - time_start:.2f} seconds")
     
@@ -129,7 +132,7 @@ def main():
         print(f"Packet {i + 1}/{len(packets)}: {len(packet)} bytes")
         
         rs_img_data = apply_fec_to_image(packet)
-        print(f"Reed-Solomon encoded data length: {len(rs_img_data)} bytes")
+        # print(f"Reed-Solomon encoded data length: {len(rs_img_data)} bytes")
         
         symbols, padding = digital_modulation(rs_img_data, M=4) 
 
@@ -157,7 +160,7 @@ def main():
 
 
         if packet_data is None:
-            print(f"Skipping corrupted packet {current_packet_num + 1}")
+            print(f"WARNING!! Skipping corrupted packet {current_packet_num + 1}")
             current_packet_num += 1
             continue
 
@@ -174,26 +177,26 @@ def main():
 
 
         # plot transmitted and received signals
-        plt.figure(figsize=(12, 10))
-        plt.subplot(2, 1, 1)
-        plt.plot(np.real(transmit_signal), color="blue", marker="o", label="Real Transmit")
-        plt.plot(np.real(receive_signal), color="red", label="Real Receive")
-        plt.title("Transmit and Receive Signals (Real)")
-        plt.xlabel("Time Samples")
-        plt.ylabel("Amplitude")
-        plt.grid(True)
-        plt.legend()
+        # plt.figure(figsize=(12, 10))
+        # plt.subplot(2, 1, 1)
+        # plt.plot(np.real(transmit_signal), color="blue", marker="o", label="Real Transmit")
+        # plt.plot(np.real(receive_signal), color="red", label="Real Receive")
+        # plt.title("Transmit and Receive Signals (Real)")
+        # plt.xlabel("Time Samples")
+        # plt.ylabel("Amplitude")
+        # plt.grid(True)
+        # plt.legend()
 
-        plt.subplot(2, 1, 2)
-        plt.plot(np.imag(transmit_signal), color="blue", marker="o", label="Imaginary Transmit")
-        plt.plot(np.imag(receive_signal), color="red", label="Imaginary Receive")
-        plt.title("Transmit and Receive Signals (Imaginary)")
-        plt.xlabel("Time Samples")
-        plt.ylabel("Amplitude")
-        plt.grid(True)
-        plt.legend()
+        # plt.subplot(2, 1, 2)
+        # plt.plot(np.imag(transmit_signal), color="blue", marker="o", label="Imaginary Transmit")
+        # plt.plot(np.imag(receive_signal), color="red", label="Imaginary Receive")
+        # plt.title("Transmit and Receive Signals (Imaginary)")
+        # plt.xlabel("Time Samples")
+        # plt.ylabel("Amplitude")
+        # plt.grid(True)
+        # plt.legend()
 
-        plt.savefig(f"assets/transmit_receive_signals_{current_packet_num}.png")
+        # plt.savefig(f"assets/transmit_receive_signals_{current_packet_num}.png")
         # plt.show()
 
         # take every sps-th sample
@@ -240,8 +243,12 @@ def main():
 
         print(f"Reconstructed image saved to {output_file}")
 
+        
+
 
 
 if __name__ == "__main__":
+    start = time.time()
     main()
+    print(f"Demo completed in {time.time() - start:.2f} seconds")
     print("Demo complete.")
