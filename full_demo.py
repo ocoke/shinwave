@@ -107,6 +107,8 @@ def main(debug=False):
         rx_signal = sdr.rx()
 
         log(f"Received {len(rx_signal)} samples", debug)
+
+        processed_packets.append(len(rx_signal))
         
 
         
