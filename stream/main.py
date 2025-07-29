@@ -9,11 +9,14 @@ project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '../'))
 if project_root not in sys.path:
     sys.path.insert(0, project_root)
 
-from src.camera.capture_thread import CameraCaptureThread
+from src.threads.capture import CameraCaptureThread
+from src.threads.file import FileProcessingThread
 
 # ------------------
 # Main Application
 # ------------------
+
+os.makedirs(".shinwave_cache", exist_ok=True)
 
 # Initialize Camera
 cap = cv2.VideoCapture(0)
@@ -22,6 +25,11 @@ cap.set(cv2.CAP_PROP_FPS, 30)
 # Start the Camera Capture Thread
 capture_thread = CameraCaptureThread(cap)
 capture_thread.start()
+
+
+processing_thread = FileProcessingThread(".shinwave_cache")
+processing_thread.start()
+
 
 # Grab one frame to get width/height and start the FFmpeg process
 frame = capture_thread.read()
@@ -73,6 +81,7 @@ except (KeyboardInterrupt, BrokenPipeError):
 finally:
     # Cleanup
     capture_thread.stop()
+    processing_thread.stop()
     cap.release()
     cv2.destroyAllWindows()
     process.stdin.close()
