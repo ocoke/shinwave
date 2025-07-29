@@ -81,12 +81,14 @@ def main(debug=False):
     print(f"Created {len(packets)} packets")
     
     # Setup SDR
-    sdr = adi.Pluto("ip:192.168.2.1")
-    sdr.carrier_frequency = 815e6
+    # sdr = adi.Pluto("ip:192.168.2.1")
+    sdr = adi.Pluto("usb:1.1.5")
+    sdr.carrier_frequency = 915e6
     sample_rate = 1e6
     sdr.sample_rate = int(sample_rate)
 
     processed_packets = []
+    final_packets = []
     
     for i, packet in enumerate(packets):
         # start sending packets
@@ -100,50 +102,92 @@ def main(debug=False):
         log(f"Digital modulation applied to image data, first 64 symbols: {symbols[:64]}", debug)
         
         packet_data = create_message(symbols, padding, M=4, sps=10)
-        
-        sdr.tx(packet_data.astype(np.complex64))
+        tx_signal = packet_data.astype(np.complex64)
+        stored_tx = tx_signal.copy()
+
+        sdr.tx(tx_signal)
+
+
         log(f"Transmitted packet {i+1} with {len(packet_data)} samples", debug)
         
         sdr.rx_buffer_size = len(packet_data)
+
 
         rx_signal = sdr.rx()
         
         print(rx_signal)
 
-        log(f"Received {len(rx_signal)} samples", debug)
+        print(f"Received {len(rx_signal)} samples")
+
+        # packet_data, packet_num, total_packets = receive_message_packet(rx_signal)
+        # final_packets.append((packet_num, packet_data))
+
+        # do the fft of the received signal
+        if i < 5:
+            sps = 10  # whatever you used in create_message
+            # pick out one sample per symbol (e.g. the center of each symbol)
+            indices = np.arange(sps//2, len(rx_signal), sps)
+
+            plt.figure()
+            plt.scatter(
+                np.real(rx_signal[indices]),
+                np.imag(rx_signal[indices]),
+                s=5, alpha=0.6
+            )
+            plt.title("Received Constellation (sps=%d)"%sps)
+            plt.xlabel("I")
+            plt.ylabel("Q")
+            plt.grid(True)
+            plt.axis("equal")
+            plt.show()
+
+
+
+        # if i < 5:
+        #     plt.figure()
+        #     plt.plot(np.real(rx_signal), np.imag(rx_signal), ".")
+        #     plt.xlabel("In-Phase (I)")
+        #     plt.ylabel("Quadrature (Q)")
+        #     plt.title("Received Signal in IQ Plane")
+        #     plt.grid(True)
+        #     plt.axis("equal")
+        #     plt.show()
 
         processed_packets.append(len(rx_signal))
-        time.sleep(0.1)
-        
+
+        time.sleep(3)
 
     
     
     final_packets = []
     
     rx_start_time = time.time()
-    for i in range(len(packets)):
-        print(f"Receiving packet {i+1}/{len(packets)}")
-        
-        try:
-            expected_length = processed_packets[i] if i < len(processed_packets) else 1024
-            sdr.rx_buffer_size = expected_length
-            
-            rx_samples = sdr.rx()
-            log(f"Received {len(rx_samples)} samples", debug)
-            
-            packet_data, packet_num, total_packets = receive_message_packet(rx_samples)
-            
-            final_packets.append((packet_num, packet_data))
-            
-            print(f"Successfully received packet {packet_num+1}")
-            print(f"Time taken for packet {i+1}: {time.time() - rx_start_time:.2f} seconds")
-            rx_start_time = time.time()
-            
-        except Exception as e:
-            print(f"Error receiving packet {i+1}: {e}")
-            continue
+    # for i in range(len(packets)):
+    #     print(f"Receiving packet {i+1}/{len(packets)}")
 
-    print(f"Reception complete. Received: {len(final_packets)}/{len(packets)} packets")
+    #     if i > 0:
+    #         break
+        
+    #     try:
+    #         expected_length = processed_packets[i] if i < len(processed_packets) else 1024
+    #         sdr.rx_buffer_size = expected_length
+            
+    #         rx_samples = sdr.rx()
+    #         log(f"Received {len(rx_samples)} samples", debug)
+            
+    #         packet_data, packet_num, total_packets = receive_message_packet(rx_samples)
+            
+    #         final_packets.append((packet_num, packet_data))
+            
+    #         print(f"Successfully received packet {packet_num+1}")
+    #         print(f"Time taken for packet {i+1}: {time.time() - rx_start_time:.2f} seconds")
+    #         rx_start_time = time.time()
+            
+    #     except Exception as e:
+    #         print(f"Error receiving packet {i+1}: {e}")
+    #         continue
+
+    # print(f"Reception complete. Received: {len(final_packets)}/{len(packets)} packets")
 
     if final_packets:
         final_packets.sort(key=lambda x: x[0])
