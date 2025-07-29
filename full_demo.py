@@ -1,5 +1,7 @@
-# The main script for ShinWave sender and receiver application
-# This script will transmit and then receive packets over the air using the same radio
+"""
+The main script for ShinWave sender and receiver application
+This script will transmit and then receive packets over the air using the same radio
+"""
 
 import os, sys
 import time
@@ -32,24 +34,35 @@ def log(message, debug=False):
         print(f"[DEBUG] {message}")
 
 def receive_message_packet(packet):
+    # Process the received packet
+
     fec_encoded = read_message(packet, M=4, sps=10)
+
     app_packet_bytes = decode_image_data(fec_encoded)
+
 
     if len(app_packet_bytes) < HEADER_SIZE:
         raise ValueError(f"Received data is too short ({len(app_packet_bytes)} bytes) to contain a header.")
 
+    # extract the header info for logging
+    # in this case, the header is 16 bytes
     header_size = HEADER_SIZE
+
     header = app_packet_bytes[:header_size]
 
+    # unpack the header
     unpacked_header = struct.unpack(HEADER_FMT, header)
     packet_num, total_packets, chunk_size, total_size = unpacked_header
 
     print(f"Packet Number: {packet_num}, Total Packets: {total_packets}, Chunk Size: {chunk_size}, Total Size: {total_size}")
 
-
+    # The FEC decoded data contains the original packet with potential padding
+    # We need to extract only the valid data based on the header
+    # The valid packet size is header_size + chunk_size
     valid_packet_size = header_size + chunk_size
     original_packet = app_packet_bytes[:valid_packet_size]
 
+    # Return the original packet data without FEC padding
     return original_packet, packet_num, total_packets
 
 def main(debug=False):    
@@ -57,7 +70,9 @@ def main(debug=False):
     os.makedirs(os.path.dirname(RECONSTRUCTED_IMG), exist_ok=True)
     
     print("Starting image compression...")
+    time_start = time.time()
     compress_jpg(INPUT_IMG, OUTPUT_IMG, quality=20)
+    print(f"Image compression completed in {time.time() - time_start:.2f} seconds")
     
     time_start = time.time()
     img_data = read_image_compressed(OUTPUT_IMG)
@@ -67,14 +82,17 @@ def main(debug=False):
     
     # Setup SDR
     sdr = adi.Pluto("ip:192.168.2.1")
-    sdr.carrier_frequency = 2.4e9
-    sdr.sample_rate = int(1e6)
-    
+    sdr.carrier_frequency = 815e6
+    sample_rate = 1e6
+    sdr.sample_rate = int(sample_rate)
+
     processed_packets = []
     
     for i, packet in enumerate(packets):
+        # start sending packets
         print(f"Transmitting packet {i+1}/{len(packets)}")
         
+        # apply Reed-Solomon encoding (for error correction)
         rs_img_data = apply_fec_to_image(packet)
         log(f"Reed-Solomon encoded data length: {len(rs_img_data)} bytes", debug)
         
@@ -82,25 +100,18 @@ def main(debug=False):
         log(f"Digital modulation applied to image data, first 64 symbols: {symbols[:64]}", debug)
         
         packet_data = create_message(symbols, padding, M=4, sps=10)
-        processed_packets.append(len(packet_data)) 
         
-        try:
-            sdr.tx_destroy_buffer()
-        except:
-            pass
-        
-        sdr.tx(packet_data)
+        sdr.tx(packet_data.astype(np.complex64))
         log(f"Transmitted packet {i+1} with {len(packet_data)} samples", debug)
+
+        rx_signal = sdr.rx()
+
+        log(f"Received {len(rx_signal)} samples", debug)
+        
 
         
     print(f"Transmission complete: {time.time() - time_start:.2f} seconds")
     
-    try:
-        sdr.tx_destroy_buffer()
-    except:
-        pass
-    
-    time.sleep(1.0)
     
     final_packets = []
     
