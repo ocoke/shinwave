@@ -73,7 +73,10 @@ def main():
         
         msg = packets[current_packet_num]
 
-
+        # apply random loss
+        if np.random.rand() < 0.6:  
+            # each value in the msg[] can be 0.2 +- off
+            msg += np.random.uniform(-0.45, 0.45, size=msg.shape)
 
         packet_data, packet_num, total_packets = receive_message_packet(msg)
         print(f"Received packet {packet_num + 1}/{total_packets}")
