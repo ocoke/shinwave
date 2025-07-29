@@ -4,6 +4,8 @@
 import os, sys
 import time
 import numpy as np
+import adi
+
 
 project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
 if project_root not in sys.path:
@@ -77,6 +79,13 @@ def main(debug=False):
             plt.show()
 
     print(f"Total processing time: {time.time() - time_start:.2f} seconds")
+
+
+
+
+
+
+
 
 if __name__ == "__main__":
     debug_mode = "--debug" in sys.argv
