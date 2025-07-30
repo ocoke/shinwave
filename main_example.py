@@ -35,7 +35,7 @@ HEADER_SIZE = struct.calcsize(HEADER_FMT)
 # ---------------------------------------------------------------
 fs = 10e6  # baseband sampling rate (samples per second)
 ts = 1 / fs  # baseband sampling period (seconds per sample)
-sps = 8
+sps = 5
 T = ts * sps  # time between data symbols (seconds per symbol)
 
 # ---------------------------------------------------------------
@@ -72,7 +72,7 @@ def main():
     
     time_start = time.time()
     img_data = read_image_compressed(OUTPUT_IMG)
-    packets = packetize_image_data(img_data, packet_size=207) # we tried it out and that's the max packet size that can fit in 5180 symbols
+    packets = packetize_image_data(img_data, packet_size=634) # we tried it out and that's the max packet size that can fit in 5180 symbols, 328 is the max for 5140, 634 for 7690
 
     # add a dummy packet at the very end with same size as the others
     # dummy_packet = np.zeros(1024, dtype=np.uint8)
@@ -112,7 +112,7 @@ def main():
             
             # print("Received signal with symbols:", receive_signal[:64])
 
-            packet_data, packet_num, total_packets = receive_message_packet(receive_signal)
+            packet_data, packet_num, total_packets = receive_message_packet(receive_signal, sps=sps)
             final_packets_len = total_packets if total_packets is not None else 1  # Default to 1 if total_packets is None
             print('total packets: ', total_packets)
             print('total symbols in the packet: ', len(receive_signal))

@@ -6,10 +6,10 @@ HEADER_FMT  = '>IIII'
 HEADER_SIZE = struct.calcsize(HEADER_FMT)
 
 
-def receive_message_packet(packet: bytes) -> tuple[bytes, int, int]:
+def receive_message_packet(packet: bytes, sps: int) -> tuple[bytes, int, int]:
     # Process the received packet
     try:
-        fec_encoded = read_message(packet, M=16, sps=10)
+        fec_encoded = read_message(packet, M=16, sps=sps)
         app_packet_bytes = decode_image_data(fec_encoded)
 
         if len(app_packet_bytes) < HEADER_SIZE:

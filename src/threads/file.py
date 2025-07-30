@@ -23,7 +23,7 @@ from comms_lib.system import DigitalCommSystem
 
 fs = 10e6  # baseband sampling rate (samples per second)
 ts = 1 / fs  # baseband sampling period (seconds per sample)
-sps = 10
+sps = 5
 T = ts * sps  # time between data symbols (seconds per symbol)
 
 # ---------------------------------------------------------------
@@ -51,7 +51,7 @@ system.set_receiver(rx)
 
 class FileProcessingThread(threading.Thread):
     # the regex to match the sequence files
-    SEQ_RE = re.compile(r"seq(\d+)\.mp4$")
+    SEQ_RE = re.compile(r"seq(\d+)\.mkv$")
 
     def __init__(self, directory_to_watch):
         super().__init__()
@@ -87,7 +87,7 @@ class FileProcessingThread(threading.Thread):
                                     if i < max_idx and i not in self.processed_idxs)
 
                 for idx in to_process:
-                    filename = f"seq{idx:03d}.mp4"
+                    filename = f"seq{idx:03d}.mkv"
                     filepath = os.path.join(self.directory, filename)
 
                     # Wait a moment to ensure FFmpeg has finished writing the file
@@ -104,17 +104,21 @@ class FileProcessingThread(threading.Thread):
                     print(f"Read {len(video_data)} bytes from {filename} in {time.time() - time_start:.2f} seconds")
                     
                     # packetize the video data
-                    packets = packetize_image_data(video_data, packet_size=207)
+                    packets = packetize_image_data(video_data, packet_size=1600)
 
                     print(f"Packetized {filename} into {len(packets)} packets {time.time() - time_start:.2f} seconds")
 
                     final_packets = []
                     final_packets_len = len(packets)  # We know total packets upfront
+
+                    total_lost_packets = []
                     
                     MAX_RETRIES = 3
                     start_time = time.time()
 
                     for i, packet in enumerate(packets):
+                        print(f"{total_lost_packets} packets lost so far")
+
                         packet_successfully_received = False
                         retry_count = 0
                         
@@ -139,11 +143,12 @@ class FileProcessingThread(threading.Thread):
                             packet_data = create_message(symbols, padding, M=16, sps=sps)
 
                             print(len(packet_data), "samples in packet", i+1)
+
                             system.transmit_signal(packet_data)
                             
                             receive_signal = system.receive_signal()
 
-                            packet_data_received, packet_num, total_packets = receive_message_packet(receive_signal)
+                            packet_data_received, packet_num, total_packets = receive_message_packet(receive_signal, sps=sps)
                             
                             if packet_data_received is None:
                                 print(f"WARNING!! Packet {i + 1} corrupted on attempt {retry_count + 1}")
@@ -153,6 +158,7 @@ class FileProcessingThread(threading.Thread):
                                     time.sleep(0.1)
                                 else:
                                     print(f"CRITICAL: Packet {i + 1} failed after {MAX_RETRIES + 1} attempts, skipping...")
+                                    total_lost_packets.append(i + 1)
                                     break
                             else:
                                 print(f"Successfully received packet {packet_num + 1}/{total_packets if total_packets else len(packets)}")

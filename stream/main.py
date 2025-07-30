@@ -61,6 +61,25 @@ OUTPUT_FPS = 5
 #     .run_async(pipe_stdin=True)
 # )
 
+# This is continuous stream -> request completely different
+# process = (
+#     ffmpeg
+#     .input('pipe:', format='rawvideo', pix_fmt='bgr24',
+#            s=f'{w}x{h}', framerate=30)
+#     .filter('fps', fps=3, round='down')
+#     .filter('setpts', 'N/(3*TB)')
+#     .filter('scale', w//4, h//4)
+#     .output('pipe:', format='h264',
+#             vcodec='libx264',
+#             crf=50,
+#             vsync='cfr',
+#             g=15,                                         # keyframe every 15 frames
+#             force_key_frames='expr:gte(t,n_forced*5)',    # align I-frames on 5s boundaries
+#             **{'x264-params': 'repeat-headers=1'}         # emit SPS/PPS before each keyframe
+#     )
+#     .run_async(pipe_stdin=True, pipe_stdout=True)
+# )
+
 
 process = (
     ffmpeg
@@ -72,21 +91,22 @@ process = (
     .filter('setpts', 'N/(3*TB)')
     .filter('scale', w//4, h//4)
     .output(
-        '.shinwave_cache/seq%03d.mp4',
-        format='segment',
-        segment_time=5,           # full 5 s chunks
-        reset_timestamps=1,
-        pix_fmt='yuv420p',
+        '.shinwave_cache/seq%03d.mkv',
+        format='segment',               # use the segment muxer
+        segment_time=5,                 # 5-second chunks
+        segment_format='matroska',      # output Matroska container
+        reset_timestamps=1,             # start pts at zero for each file
         vcodec='libx264',
+        pix_fmt='yuv420p',
         crf=50,
         vsync='cfr',
-        g=15,                     # keyframe every 15 frames
-        force_key_frames='expr:gte(t,n_forced*5)'
+        g=15,                            # keyframe every 15 frames
+        force_key_frames='expr:gte(t,n_forced*5)',
+        **{'x264-params': 'repeat-headers=1'}  # embed SPS/PPS before each I-frame
     )
     .overwrite_output()
     .run_async(pipe_stdin=True)
 )
-
 
 # Main Loop
 try:
