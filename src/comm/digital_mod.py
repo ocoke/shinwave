@@ -81,7 +81,7 @@ def digital_demodulation(symbols: np.ndarray, M: int, original_bit_len: int) -> 
     i_bits = ((i_idx[:, None] & weight) != 0).astype(np.uint8)
     q_bits = ((q_idx[:, None] & weight) != 0).astype(np.uint8)
 
-    # re‑stack, flatten, and trim padding away
+    # re-stack, flatten, and trim padding away
     bits = np.hstack([i_bits, q_bits]).ravel()[:original_bit_len]
 
     # pack back into bytes
