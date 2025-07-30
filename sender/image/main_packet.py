@@ -60,7 +60,7 @@ def main(debug=False):
         log(rs_img_data[:64], debug)  # Log first 64 bytes of RS encoded data for debugging
         log("Reed-Solomon encoding applied to image data", debug)
 
-        symbols, padding = digital_modulation(rs_img_data, M=16) 
+        symbols, padding, original_bit_len = digital_modulation(rs_img_data, M=16) 
         # print(symbols)  # Log first 64 symbols for debugging
 
         log(f"Digital modulation applied to image data, first 64 symbols: {symbols[:64]}", debug)

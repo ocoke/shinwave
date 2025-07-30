@@ -142,8 +142,8 @@ def main():
             
             rs_img_data = apply_fec_to_image(packet)
             # print(f"Reed-Solomon encoded data length: {len(rs_img_data)} bytes")
-            
-            symbols, padding = digital_modulation(rs_img_data, M=16) 
+
+            symbols, padding, original_bit_len = digital_modulation(rs_img_data, M=16)
 
             transmit_signal = create_message(symbols, padding, M=16, sps=sps)
 
@@ -157,6 +157,9 @@ def main():
             packet_data, packet_num, total_packets = receive_message_packet(receive_signal)
 
             final_packets_len = total_packets
+
+            if final_packets_len is None:
+                final_packets_len = 1  # Default to 1 if total_packets is None
 
             print('total packets: ', total_packets)
             print('total symbols in the packet: ', len(receive_signal))

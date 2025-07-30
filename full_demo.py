@@ -98,7 +98,7 @@ def main(debug=False):
         rs_img_data = apply_fec_to_image(packet)
         log(f"Reed-Solomon encoded data length: {len(rs_img_data)} bytes", debug)
         
-        symbols, padding = digital_modulation(rs_img_data, M=16)
+        symbols, padding, original_bit_len = digital_modulation(rs_img_data, M=16)
         log(f"Digital modulation applied to image data, first 64 symbols: {symbols[:64]}", debug)
         
         packet_data = create_message(symbols, padding, M=16, sps=10)
