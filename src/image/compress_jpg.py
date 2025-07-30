@@ -8,7 +8,7 @@ from PIL import Image
 # max_size = 1080
 
 # for album
-max_size = 540
+max_size = 128
 
 
 def compress_jpg(input_path: str, output_path: str, quality=50) -> bool:

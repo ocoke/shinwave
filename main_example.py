@@ -22,7 +22,7 @@ from src.comm.create_message import create_message
 from src.comm.read_message import read_message
 
 
-INPUT_IMG = "assets/charmbyclairo.png"
+INPUT_IMG = "assets/myfavalbum.jpg" 
 OUTPUT_IMG = "assets/.output.jpg.tmp"
 RECONSTRUCTED_IMG = "assets/reconstructed_image.tmp.jpg"
 
@@ -40,16 +40,16 @@ T = ts * sps  # time between data symbols (seconds per symbol)
 # ---------------------------------------------------------------
 # Initialize transmitter and receiver.
 # ---------------------------------------------------------------
-tx = Pluto("usb:0.1.5")  # change to your Pluto device
-tx.tx_gain = 70  # set the transmitter gain
+tx = Pluto("usb:1.1.5")  # change to your Pluto device
+tx.tx_gain = 60  # set the transmitter gain
 
 
 rx = tx
 # Uncomment the line below to use different Pluto devices for tx and rx
 # rx = Pluto("usb:7.6.5")
-rx.rx_gain = 45  # set the receiver gain
+rx.rx_gain = 35  # set the receiver gain
 
-tx.carrier_frequency = 815e6  # set the transmitter frequency
+tx.carrier_frequency = 1.8e9  # set the transmitter frequency
 rx.carrier_frequency = tx.carrier_frequency  # set the receiver frequency to match the transmitter
 
 
@@ -115,7 +115,7 @@ def main():
     
     time_start = time.time()
     img_data = read_image_compressed(OUTPUT_IMG)
-    packets = packetize_image_data(img_data, packet_size=256)
+    packets = packetize_image_data(img_data, packet_size=207) # we tried it out and that's the max packet size that can fit in 5180 symbols
 
     # add a dummy packet at the very end with same size as the others
     # dummy_packet = np.zeros(1024, dtype=np.uint8)
@@ -152,6 +152,7 @@ def main():
             # print("Transmitted packet with symbols:", symbols[:64])  # Log first 64 symbols for debugging
 
             receive_signal = system.receive_signal()
+            
             # print("Received signal with symbols:", receive_signal[:64])
 
             packet_data, packet_num, total_packets = receive_message_packet(receive_signal)
@@ -178,6 +179,30 @@ def main():
                     print(f"CRITICAL: Packet {i + 1} failed after {MAX_RETRIES + 1} attempts, skipping...")
                     current_packet_num += 1
                     break
+
+                # plot transmitted and received signals
+                plt.figure(figsize=(12, 8))
+                plt.subplot(2, 1, 1)
+                plt.plot(np.real(transmit_signal), color="blue", marker="o", label="Real Transmit")
+                plt.plot(np.real(receive_signal), color="red", label="Real Receive")
+                plt.title("Transmit and Receive Signals (Real)")
+                plt.xlabel("Time Samples")
+                plt.ylabel("Amplitude")
+                plt.grid(True)
+                plt.legend()
+
+                plt.subplot(2, 1, 2)
+                plt.plot(np.imag(transmit_signal), color="blue", marker="o", label="Imaginary Transmit")
+                plt.plot(np.imag(receive_signal), color="red", label="Imaginary Receive")
+                plt.title("Transmit and Receive Signals (Imaginary)")
+                plt.xlabel("Time Samples")
+                plt.ylabel("Amplitude")
+                plt.grid(True)
+                plt.legend()
+
+                plt.show()
+
+
             else:
                 print(f"Successfully received packet {packet_num + 1}/{total_packets}")
                 if retry_count > 0:
