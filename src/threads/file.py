@@ -13,6 +13,7 @@ from src.fec import apply_fec_to_image
 from src.comm.digital_mod import digital_modulation
 from src.packetize import packetize_image_data
 from src.comm.create_message import create_message
+from src.comm.read_message import read_message
 
 class FileProcessingThread(threading.Thread):
     # the regex to match the sequence files
@@ -69,7 +70,7 @@ class FileProcessingThread(threading.Thread):
                     print(f"Read {len(video_data)} bytes from {filename} in {time.time() - time_start:.2f} seconds")
                     
                     # packetize the video data
-                    packets = packetize_image_data(video_data, packet_size=128)
+                    packets = packetize_image_data(video_data, packet_size=207)
 
                     print(f"Packetized {filename} into {len(packets)} packets {time.time() - time_start:.2f} seconds")
 
@@ -85,6 +86,10 @@ class FileProcessingThread(threading.Thread):
 
                         # TODO: send the packet_data via SDR
                         print(len(packet_data), "samples in packet", i+1)
+
+
+                        # simulate that we are reading the message
+                        decoded_data_bytes = read_message(packet_data, M=16, sps=10)
 
                     # after sending all the packets we can delete the cache file
                     # os.remove(filepath)
