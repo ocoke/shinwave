@@ -156,12 +156,7 @@ def main():
             # print("Received signal with symbols:", receive_signal[:64])
 
             packet_data, packet_num, total_packets = receive_message_packet(receive_signal)
-
-            final_packets_len = total_packets
-
-            if final_packets_len is None:
-                final_packets_len = 1  # Default to 1 if total_packets is None
-
+            final_packets_len = total_packets if total_packets is not None else 1  # Default to 1 if total_packets is None
             print('total packets: ', total_packets)
             print('total symbols in the packet: ', len(receive_signal))
 
