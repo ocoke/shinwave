@@ -46,8 +46,8 @@ def read_message(message: np.ndarray, M: int, sps: int) -> bytes:
 
     # header_symbols = header_samples[offset::sps] # this is the single downsampled header symbols
 
-    header_symbols = [np.mean(header_samples[i : i + sample_avg_range]) 
-                        for i in range(1, len(header_samples), sps)]
+    header_symbols = np.array([np.mean(header_samples[i : i + sample_avg_range]) 
+                        for i in range(1, len(header_samples), sps)])
 
 
     # demodulate the header symbols to get the padding length
@@ -63,8 +63,8 @@ def read_message(message: np.ndarray, M: int, sps: int) -> bytes:
 
     # data_symbols = data_samples[offset::sps] # this is the single downsampled data symbols
 
-    data_symbols = [np.mean(data_samples[i : i + sample_avg_range]) 
-                    for i in range(1, len(data_samples), sps)]
+    data_symbols = np.array([np.mean(data_samples[i : i + sample_avg_range]) 
+                    for i in range(1, len(data_samples), sps)])
 
     total_data_bits = len(data_symbols) * L
     print(f"Total data bits: {total_data_bits}, Padding length: {padding_len}")
