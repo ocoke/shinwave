@@ -35,7 +35,7 @@ HEADER_SIZE = struct.calcsize(HEADER_FMT)
 # ---------------------------------------------------------------
 fs = 10e6  # baseband sampling rate (samples per second)
 ts = 1 / fs  # baseband sampling period (seconds per sample)
-sps = 10
+sps = 8
 T = ts * sps  # time between data symbols (seconds per symbol)
 
 # ---------------------------------------------------------------

@@ -136,7 +136,7 @@ class FileProcessingThread(threading.Thread):
                             symbols, padding, original_bit_len = digital_modulation(rs_packet, M=16)
 
                             # create the message to send
-                            packet_data = create_message(symbols, padding, M=16, sps=10)
+                            packet_data = create_message(symbols, padding, M=16, sps=sps)
 
                             print(len(packet_data), "samples in packet", i+1)
                             system.transmit_signal(packet_data)
