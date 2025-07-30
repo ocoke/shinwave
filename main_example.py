@@ -127,52 +127,65 @@ def main():
     current_packet_num = 0
     final_packets_len = 1
 
+    MAX_RETRIES = 3
+    
     start_time = time.time()
     for i, packet in enumerate(packets):
         print(f"Packet {i + 1}/{len(packets)}: {len(packet)} bytes")
         
-        rs_img_data = apply_fec_to_image(packet)
-        # print(f"Reed-Solomon encoded data length: {len(rs_img_data)} bytes")
-        
-        symbols, padding = digital_modulation(rs_img_data, M=4) 
+        packet_successfully_received = False
+        retry_count = 0
+        #loop for retransmission
+        while not packet_successfully_received and retry_count <= MAX_RETRIES:
+            if retry_count > 0:
+                print(f"Retransmitting packet {i + 1}, attempt {retry_count + 1}/{MAX_RETRIES + 1}")
+            
+            rs_img_data = apply_fec_to_image(packet)
+            # print(f"Reed-Solomon encoded data length: {len(rs_img_data)} bytes")
+            
+            symbols, padding = digital_modulation(rs_img_data, M=4) 
 
-        transmit_signal = create_message(symbols, padding, M=4, sps=sps)
+            transmit_signal = create_message(symbols, padding, M=4, sps=sps)
 
-        system.transmit_signal(transmit_signal)
+            system.transmit_signal(transmit_signal)
 
-        # print("Transmitted packet with symbols:", symbols[:64])  # Log first 64 symbols for debugging
+            # print("Transmitted packet with symbols:", symbols[:64])  # Log first 64 symbols for debugging
 
-        receive_signal = system.receive_signal()
-        # print("Received signal with symbols:", receive_signal[:64])
+            receive_signal = system.receive_signal()
+            # print("Received signal with symbols:", receive_signal[:64])
 
+            packet_data, packet_num, total_packets = receive_message_packet(receive_signal)
 
+            final_packets_len = total_packets
 
-        packet_data, packet_num, total_packets = receive_message_packet(receive_signal)
+            print('total packets: ', total_packets)
+            print('total symbols in the packet: ', len(receive_signal))
 
-        final_packets_len = total_packets
+            # if i == final_packets_len:
+            #     print("Last packet received, is a dummy one, throw it away...")
+            #     break
 
-        print('total packets: ', total_packets)
-        print('total symbols in the packet: ', len(receive_signal))
+            if packet_data is None:
+                print(f"WARNING!! Packet {i + 1} corrupted on attempt {retry_count + 1}")
+                retry_count += 1
+                if retry_count <= MAX_RETRIES:
+                    print(f"Preparing to retransmit packet {i + 1}...")
+                    time.sleep(0.1)
+                else:
+                    print(f"CRITICAL: Packet {i + 1} failed after {MAX_RETRIES + 1} attempts, skipping...")
+                    current_packet_num += 1
+                    break
+            else:
+                print(f"Successfully received packet {packet_num + 1}/{total_packets}")
+                if retry_count > 0:
+                    print(f"Packet {i + 1} successfully received after {retry_count + 1} attempts")
+                
+                packet_successfully_received = True
+                final_packets.append((packet_num, packet_data))
+                current_packet_num += 1
 
-        # if i == final_packets_len:
-        #     print("Last packet received, is a dummy one, throw it away...")
-        #     break
-
-
-        if packet_data is None:
-            print(f"WARNING!! Skipping corrupted packet {current_packet_num + 1}")
-            current_packet_num += 1
-            continue
-
-        print(f"Received packet {packet_num + 1}/{total_packets}")
-
-        # update it
-       
-        final_packets.append((packet_num, packet_data))
-        current_packet_num += 1
-
-        print(f"Time taken for packet {current_packet_num}: {time.time() - start_time:.2f} seconds")
-        start_time = time.time()
+                print(f"Time taken for packet {current_packet_num}: {time.time() - start_time:.2f} seconds")
+                start_time = time.time()
 
 
 
@@ -200,8 +213,9 @@ def main():
         # plt.show()
 
         # take every sps-th sample
-        receive_symbols = receive_signal[sps // 2 :: sps]
-        print("Number of receive symbols: ", len(receive_symbols))
+        if packet_successfully_received:
+            receive_symbols = receive_signal[sps // 2 :: sps]
+            print("Number of receive symbols: ", len(receive_symbols))
 
         final_packets.sort(key=lambda x: x[0])
         
