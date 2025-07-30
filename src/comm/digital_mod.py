@@ -4,7 +4,7 @@ import math
 def digital_modulation(data: bytes, M: int) -> tuple[np.ndarray, int, int]:
     """
     The updated QAM modulation function.
-    Map input bytes into M‑QAM complex symbols.
+    Map input bytes into M-QAM complex symbols.
     Returns (symbols, pad_bits, original_bit_length).
     """
 
