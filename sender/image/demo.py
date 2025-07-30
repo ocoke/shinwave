@@ -20,7 +20,7 @@ import matplotlib.pyplot as plt
 
 # The image to be sent
 # INPUT_IMG = "assets/test_1_original.jpg" 
-INPUT_IMG = "assets/charmbyclairo.png" 
+INPUT_IMG = "assets/myfavalbum.jpg" 
 # The temporary output image
 OUTPUT_IMG = "assets/.output.jpg.tmp"
 
@@ -60,14 +60,14 @@ def generate_message_packets(debug=False):
         log(rs_img_data[:64], debug)  # Log first 64 bytes of RS encoded data for debugging
         log("Reed-Solomon encoding applied to image data", debug)
 
-        symbols, padding = digital_modulation(rs_img_data, M=4) 
+        symbols, padding, original_bit_len = digital_modulation(rs_img_data, M=16) 
         
         # print(symbols)  # Log first 64 symbols for debugging
 
         log(f"Digital modulation applied to image data, first 64 symbols: {symbols[:64]}", debug)
 
         
-        final_packets.append(create_message(symbols, padding, M=4, sps=10))
+        final_packets.append(create_message(symbols, padding, M=16, sps=10))
 
 
     print(f"Total processing time: {time.time() - time_start:.2f} seconds")
