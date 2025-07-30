@@ -52,7 +52,7 @@ rx.rx_gain = 45  # set the receiver gain
 tx.carrier_frequency = 815e6  # set the transmitter frequency
 rx.carrier_frequency = tx.carrier_frequency  # set the receiver frequency to match the transmitter
 
-# %%
+
 # ---------------------------------------------------------------
 # Initialize digital communication system and define system parameters.
 # ---------------------------------------------------------------
@@ -115,7 +115,7 @@ def main():
     
     time_start = time.time()
     img_data = read_image_compressed(OUTPUT_IMG)
-    packets = packetize_image_data(img_data, packet_size=128)
+    packets = packetize_image_data(img_data, packet_size=256)
 
     # add a dummy packet at the very end with same size as the others
     # dummy_packet = np.zeros(1024, dtype=np.uint8)
