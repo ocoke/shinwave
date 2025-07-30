@@ -24,7 +24,7 @@ from src.comm.read_message import read_message
 import struct
 
 # Configuration: Set to True to simulate transmission errors for testing error handling
-SIMULATE_ERRORS = True
+SIMULATE_ERRORS = False
 
 HEADER_FMT  = '>IIII'
 HEADER_SIZE = struct.calcsize(HEADER_FMT)

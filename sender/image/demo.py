@@ -20,7 +20,7 @@ import matplotlib.pyplot as plt
 
 # The image to be sent
 # INPUT_IMG = "assets/test_1_original.jpg" 
-INPUT_IMG = "assets/charmbyclairo.png" 
+INPUT_IMG = "assets/myfavalbum.jpg" 
 # The temporary output image
 OUTPUT_IMG = "assets/.output.jpg.tmp"
 
