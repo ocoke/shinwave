@@ -23,11 +23,11 @@ def create_message(symbols: np.ndarray, padding: int, M: int, sps: int) -> np.nd
         np.ndarray: The message with each symbol repeated sps times.
     """
     header_data = padding.to_bytes(HEADER_LEN_BYTES, 'big') # store the padding length in the header
-    header_symbols, _ = digital_modulation(header_data, M)  # Modulate the header data
+    header_symbols, _, _ = digital_modulation(header_data, M)  # Modulate the header data
 
     final_symbols = np.concatenate([header_symbols, symbols])
 
     
     # rectangular pulse shaping
     message = np.repeat(final_symbols, sps)
-    return message.astype(np.float32)
+    return message.astype(np.complex64)

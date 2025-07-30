@@ -14,11 +14,11 @@ bits = np.random.randint(0, 2, 1000)
 data_bytes = np.packbits(bits, bitorder="big").tobytes()
 
 # Modulate the data
-symbols, padding = digital_modulation(data_bytes, M=4)
-message = create_message(symbols, padding=padding, M=4, sps=10)
+symbols, padding, original_bit_len = digital_modulation(data_bytes, M=16)
+message = create_message(symbols, padding=padding, M=16, sps=10)
 
 # Read the message back (this returns bytes)
-decoded_data_bytes = read_message(message, M=4, sps=10)
+decoded_data_bytes = read_message(message, M=16, sps=10)
 
 # Compare the original data with decoded data
 assert data_bytes == decoded_data_bytes, "Decoded data bytes do not match original data bytes"
