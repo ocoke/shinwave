@@ -36,23 +36,27 @@ frame = capture_thread.read()
 h, w = frame.shape[:2]
 
 # Build the FFmpeg pipeline
+# The framerate you want for the output
+OUTPUT_FPS = 5
+
+
 process = (
     ffmpeg
     .input('pipe:', format='rawvideo', pix_fmt='bgr24',
            s=f'{w}x{h}', framerate=30)
-    .filter('fps', fps=5, round='down') # fps=15
-    .filter('scale', w//2, h//2) # scale down to half resolution
+    .filter('fps', fps=OUTPUT_FPS, round='down')
+    .filter('setpts', f'N/({OUTPUT_FPS}*TB)')
+    .filter('scale', w//4, h//4)
     .output('.shinwave_cache/seq%03d.mp4',
             format='segment',
-            segment_time=5,
+            # Set this to HALF of your desired duration
+            segment_time=2.5,
             reset_timestamps=1,
-            vcodec='h264_videotoolbox', # the hardware encoder on mac
             pix_fmt='yuv420p',
-            r=5,
-            preset='ultrafast',
-            video_bitrate='100k', # a very low bitrate
-            maxrate='250k',
-            bufsize='500k')
+            vcodec='libx264',
+            crf=50,
+            vsync='cfr'
+            )
     .overwrite_output()
     .run_async(pipe_stdin=True)
 )
