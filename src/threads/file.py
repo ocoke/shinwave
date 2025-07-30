@@ -104,7 +104,7 @@ class FileProcessingThread(threading.Thread):
                     print(f"Read {len(video_data)} bytes from {filename} in {time.time() - time_start:.2f} seconds")
                     
                     # packetize the video data
-                    packets = packetize_image_data(video_data, packet_size=1600)
+                    packets = packetize_image_data(video_data, packet_size=1760)
 
                     print(f"Packetized {filename} into {len(packets)} packets {time.time() - time_start:.2f} seconds")
 
@@ -113,7 +113,7 @@ class FileProcessingThread(threading.Thread):
 
                     total_lost_packets = []
                     
-                    MAX_RETRIES = 3
+                    MAX_RETRIES = 1
                     start_time = time.time()
 
                     for i, packet in enumerate(packets):
