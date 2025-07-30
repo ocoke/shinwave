@@ -40,26 +40,53 @@ h, w = frame.shape[:2]
 OUTPUT_FPS = 5
 
 
+# process = (
+#     ffmpeg
+#     .input('pipe:', format='rawvideo', pix_fmt='bgr24',
+#            s=f'{w}x{h}', framerate=30)
+#     .filter('fps', fps=OUTPUT_FPS, round='down')
+#     .filter('setpts', f'N/({OUTPUT_FPS}*TB)')
+#     .filter('scale', w//4, h//4)
+#     .output('.shinwave_cache/seq%03d.mp4',
+#             format='segment',
+#             # Set this to HALF of your desired duration
+#             segment_time=2.5,
+#             reset_timestamps=1,
+#             pix_fmt='yuv420p',
+#             vcodec='libx264',
+#             crf=50,
+#             vsync='cfr'
+#             )
+#     .overwrite_output()
+#     .run_async(pipe_stdin=True)
+# )
+
+
 process = (
     ffmpeg
-    .input('pipe:', format='rawvideo', pix_fmt='bgr24',
-           s=f'{w}x{h}', framerate=30)
-    .filter('fps', fps=OUTPUT_FPS, round='down')
-    .filter('setpts', f'N/({OUTPUT_FPS}*TB)')
+    .input(
+        'pipe:', format='rawvideo', pix_fmt='bgr24',
+        s=f'{w}x{h}', framerate=30
+    )
+    .filter('fps', fps=3, round='down')
+    .filter('setpts', 'N/(3*TB)')
     .filter('scale', w//4, h//4)
-    .output('.shinwave_cache/seq%03d.mp4',
-            format='segment',
-            # Set this to HALF of your desired duration
-            segment_time=2.5,
-            reset_timestamps=1,
-            pix_fmt='yuv420p',
-            vcodec='libx264',
-            crf=50,
-            vsync='cfr'
-            )
+    .output(
+        '.shinwave_cache/seq%03d.mp4',
+        format='segment',
+        segment_time=5,           # full 5 s chunks
+        reset_timestamps=1,
+        pix_fmt='yuv420p',
+        vcodec='libx264',
+        crf=50,
+        vsync='cfr',
+        g=15,                     # keyframe every 15 frames
+        force_key_frames='expr:gte(t,n_forced*5)'
+    )
     .overwrite_output()
     .run_async(pipe_stdin=True)
 )
+
 
 # Main Loop
 try:

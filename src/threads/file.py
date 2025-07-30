@@ -18,6 +18,37 @@ from src.comm.read_message import read_message
 from src.comm.receive_image_packet import receive_message_packet
 from src.packetize import depacketize_image_data
 
+from comms_lib.pluto import Pluto
+from comms_lib.system import DigitalCommSystem
+
+fs = 10e6  # baseband sampling rate (samples per second)
+ts = 1 / fs  # baseband sampling period (seconds per sample)
+sps = 10
+T = ts * sps  # time between data symbols (seconds per symbol)
+
+# ---------------------------------------------------------------
+# Initialize transmitter and receiver.
+# ---------------------------------------------------------------
+tx = Pluto("usb:1.1.5")  # change to your Pluto device
+tx.tx_gain = 60  # set the transmitter gain
+
+
+rx = tx
+# Uncomment the line below to use different Pluto devices for tx and rx
+# rx = Pluto("usb:7.6.5")
+rx.rx_gain = 35  # set the receiver gain
+
+tx.carrier_frequency = 1.8e9  # set the transmitter frequency
+rx.carrier_frequency = tx.carrier_frequency  # set the receiver frequency to match the transmitter
+
+
+# ---------------------------------------------------------------
+# Initialize digital communication system and define system parameters.
+# ---------------------------------------------------------------
+system = DigitalCommSystem()
+system.set_transmitter(tx)
+system.set_receiver(rx)
+
 class FileProcessingThread(threading.Thread):
     # the regex to match the sequence files
     SEQ_RE = re.compile(r"seq(\d+)\.mp4$")
@@ -78,43 +109,71 @@ class FileProcessingThread(threading.Thread):
                     print(f"Packetized {filename} into {len(packets)} packets {time.time() - time_start:.2f} seconds")
 
                     final_packets = []
-                    final_packets_len = 1
-                    current_packet_num = 0
+                    final_packets_len = len(packets)  # We know total packets upfront
+                    
+                    MAX_RETRIES = 3
+                    start_time = time.time()
 
                     for i, packet in enumerate(packets):
-                        # apply reed-solomon encoding to each packet
-                        rs_packet = apply_fec_to_image(packet)
-
-                        # digital modulation of the packet
-                        symbols, padding, original_bit_len = digital_modulation(rs_packet, M=16)
-
-                        # create the message to send
-                        packet_data = create_message(symbols, padding, M=16, sps=10)
-
-                        # TODO: send the packet_data via SDR
-                        print(len(packet_data), "samples in packet", i+1)
+                        packet_successfully_received = False
+                        retry_count = 0
+                        
+                        while not packet_successfully_received and retry_count <= MAX_RETRIES:
+                            if retry_count > 0:
+                                print(f"Retransmitting packet {i + 1}, attempt {retry_count + 1}/{MAX_RETRIES + 1}")
 
 
+                            # print the packet size in bits
+                            print(f"Packet {i + 1}/{len(packets)}: {len(packet) * 8} bits")
 
-                        packet_data, packet_num, total_packets = receive_message_packet(packet_data)
+                            # apply reed-solomon encoding to each packet
+                            rs_packet = apply_fec_to_image(packet)
 
-                        if packet_data is None:
-                            print(f"Skipping corrupted packet {current_packet_num + 1}")
-                            current_packet_num += 1
-                            continue
+                            # print the size of the packet after FEC
+                            print(f"Packet {i + 1}/{len(packets)} after FEC: {len(rs_packet) * 8} bits")
+
+                            # digital modulation of the packet
+                            symbols, padding, original_bit_len = digital_modulation(rs_packet, M=16)
+
+                            # create the message to send
+                            packet_data = create_message(symbols, padding, M=16, sps=sps)
+
+                            print(len(packet_data), "samples in packet", i+1)
+                            system.transmit_signal(packet_data)
                             
-                        print(f"Received packet {packet_num + 1}/{total_packets}")
+                            receive_signal = system.receive_signal()
 
-                        final_packets_len = total_packets
-                        final_packets.append((packet_num, packet_data))
-                        current_packet_num += 1
-                    
+                            packet_data_received, packet_num, total_packets = receive_message_packet(receive_signal)
+                            
+                            if packet_data_received is None:
+                                print(f"WARNING!! Packet {i + 1} corrupted on attempt {retry_count + 1}")
+                                retry_count += 1
+                                if retry_count <= MAX_RETRIES:
+                                    print(f"Preparing to retransmit packet {i + 1}...")
+                                    time.sleep(0.1)
+                                else:
+                                    print(f"CRITICAL: Packet {i + 1} failed after {MAX_RETRIES + 1} attempts, skipping...")
+                                    break
+                            else:
+                                print(f"Successfully received packet {packet_num + 1}/{total_packets if total_packets else len(packets)}")
+                                if retry_count > 0:
+                                    print(f"Packet {i + 1} successfully received after {retry_count + 1} attempts")
+                                
+                                packet_successfully_received = True
+                                final_packets.append((packet_num, packet_data_received))
+
+                                print(f"Time taken for packet {i + 1}: {time.time() - start_time:.2f} seconds")
+                                start_time = time.time()
+                                
+                        if packet_successfully_received:
+                            receive_symbols = receive_signal[sps // 2 :: sps]
+                            print("Number of receive symbols: ", len(receive_symbols))
 
                     final_packets.sort(key=lambda x: x[0])
     
                     # Check for missing packets and warn the user
                     received_packet_nums = set(p[0] for p in final_packets)
-                    missing_packets = [i for i in range(final_packets_len) if i not in received_packet_nums]
+                    missing_packets = [i for i in range(len(packets)) if i not in received_packet_nums]
                     if missing_packets:
                         print(f"Warning: Missing {len(missing_packets)} packets: {missing_packets[:10]}{'...' if len(missing_packets) > 10 else ''}")
                     
@@ -126,32 +185,30 @@ class FileProcessingThread(threading.Thread):
                     print(f"Reconstructed data size: {len(reconstructed_data)} bytes")
 
                     # The reconstructed data contains the FEC header and padding added by read_image_compressed()
-                    # We need to remove the 4-byte header and any padding to get the original JPEG
+                    # We need to remove the 4-byte header and any padding to get the original video data
                     if len(reconstructed_data) >= 4:
                         # Read the FEC padding length from the header
                         pad_len = struct.unpack('>I', reconstructed_data[:4])[0]
                         print(f"FEC padding length: {pad_len} bytes")
                         
-                        # Extract the original JPEG data (skip 4-byte header, remove padding)
+                        # Extract the original video data (skip 4-byte header, remove padding)
                         if pad_len > 0:
-                            original_jpeg_data = reconstructed_data[4:-pad_len]
+                            original_video_data = reconstructed_data[4:-pad_len]
                         else:
-                            original_jpeg_data = reconstructed_data[4:]
+                            original_video_data = reconstructed_data[4:]
                         
-                        print(f"Original JPEG data size: {len(original_jpeg_data)} bytes")
+                        print(f"Original video data size: {len(original_video_data)} bytes")
                     else:
                         print("Error: Reconstructed data is too short to contain FEC header")
-                        original_jpeg_data = reconstructed_data
+                        original_video_data = reconstructed_data
 
-                    # Save the reconstructed image data to a file
-                    output_file = f"assets/reconstructed{filename}.mp4"
+                    # Save the reconstructed video data to a file
+                    output_file = f"assets/reconstructed_{filename}"
                     with open(output_file, 'wb') as f:
-                        f.write(original_jpeg_data)
+                        f.write(original_video_data)
 
-                    print(f"Reconstructed image saved to {output_file}")
-                    # after sending all the packets we can delete the cache file
-                    # os.remove(filepath)
-                    print(f"Processed and removed {filename} after {time.time() - time_start:.2f} seconds")
+                    print(f"Reconstructed video saved to {output_file}")
+                    print(f"Processed {filename} in {time.time() - time_start:.2f} seconds")
 
                     self.processed_idxs.add(idx)
 
