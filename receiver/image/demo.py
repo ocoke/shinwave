@@ -19,7 +19,6 @@ from src.comm.create_message import create_message
 import matplotlib.pyplot as plt
 
 from sender.image.demo import generate_message_packets
-from src.comm.read_message import read_message
 from src.comm.receive_image_packet import receive_message_packet
 
 import struct
@@ -48,7 +47,7 @@ def main():
             # each value in the msg[] can be 0.2 +- off
             msg += np.random.uniform(-0.4, 0.4, size=msg.shape)
 
-        packet_data, packet_num, total_packets = receive_message_packet(msg)
+        packet_data, packet_num, total_packets = receive_message_packet(msg, sps=10)
         
         # Skip corrupted packets
         if packet_data is None:
