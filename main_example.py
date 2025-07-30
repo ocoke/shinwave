@@ -64,7 +64,7 @@ system.set_receiver(rx)
 def receive_message_packet(packet):
     # Process the received packet
     try:
-        fec_encoded = read_message(packet, M=4, sps=sps)
+        fec_encoded = read_message(packet, M=16, sps=sps)
         app_packet_bytes = decode_image_data(fec_encoded)
 
         if len(app_packet_bytes) < HEADER_SIZE:
@@ -143,9 +143,9 @@ def main():
             rs_img_data = apply_fec_to_image(packet)
             # print(f"Reed-Solomon encoded data length: {len(rs_img_data)} bytes")
             
-            symbols, padding = digital_modulation(rs_img_data, M=4) 
+            symbols, padding = digital_modulation(rs_img_data, M=16) 
 
-            transmit_signal = create_message(symbols, padding, M=4, sps=sps)
+            transmit_signal = create_message(symbols, padding, M=16, sps=sps)
 
             system.transmit_signal(transmit_signal)
 

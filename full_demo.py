@@ -36,7 +36,7 @@ def log(message, debug=False):
 def receive_message_packet(packet):
     # Process the received packet
 
-    fec_encoded = read_message(packet, M=4, sps=10)
+    fec_encoded = read_message(packet, M=16, sps=10)
 
     app_packet_bytes = decode_image_data(fec_encoded)
 
@@ -98,10 +98,10 @@ def main(debug=False):
         rs_img_data = apply_fec_to_image(packet)
         log(f"Reed-Solomon encoded data length: {len(rs_img_data)} bytes", debug)
         
-        symbols, padding = digital_modulation(rs_img_data, M=4)
+        symbols, padding = digital_modulation(rs_img_data, M=16)
         log(f"Digital modulation applied to image data, first 64 symbols: {symbols[:64]}", debug)
         
-        packet_data = create_message(symbols, padding, M=4, sps=10)
+        packet_data = create_message(symbols, padding, M=16, sps=10)
         tx_signal = packet_data.astype(np.complex64)
         stored_tx = tx_signal.copy()
 

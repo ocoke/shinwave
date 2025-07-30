@@ -78,10 +78,10 @@ class FileProcessingThread(threading.Thread):
                         rs_packet = apply_fec_to_image(packet)
 
                         # digital modulation of the packet
-                        symbols, padding = digital_modulation(rs_packet, M=4)
+                        symbols, padding = digital_modulation(rs_packet, M=16)
 
                         # create the message to send
-                        packet_data = create_message(symbols, padding, M=4, sps=10)
+                        packet_data = create_message(symbols, padding, M=16, sps=10)
 
                         # TODO: send the packet_data via SDR
                         print(len(packet_data), "samples in packet", i+1)
