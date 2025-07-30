@@ -14,7 +14,7 @@ bits = np.random.randint(0, 2, 1000)
 data_bytes = np.packbits(bits, bitorder="big").tobytes()
 
 # Modulate the data
-symbols, padding = digital_modulation(data_bytes, M=16)
+symbols, padding, original_bit_len = digital_modulation(data_bytes, M=16)
 message = create_message(symbols, padding=padding, M=16, sps=10)
 
 # Read the message back (this returns bytes)
