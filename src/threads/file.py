@@ -122,8 +122,15 @@ class FileProcessingThread(threading.Thread):
                             if retry_count > 0:
                                 print(f"Retransmitting packet {i + 1}, attempt {retry_count + 1}/{MAX_RETRIES + 1}")
 
+
+                            # print the packet size in bits
+                            print(f"Packet {i + 1}/{len(packets)}: {len(packet) * 8} bits")
+
                             # apply reed-solomon encoding to each packet
                             rs_packet = apply_fec_to_image(packet)
+
+                            # print the size of the packet after FEC
+                            print(f"Packet {i + 1}/{len(packets)} after FEC: {len(rs_packet) * 8} bits")
 
                             # digital modulation of the packet
                             symbols, padding, original_bit_len = digital_modulation(rs_packet, M=16)
