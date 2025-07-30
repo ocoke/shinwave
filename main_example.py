@@ -22,7 +22,7 @@ from src.comm.create_message import create_message
 from src.comm.read_message import read_message
 
 
-INPUT_IMG = "assets/charmbyclairo.png"
+INPUT_IMG = "assets/test_1_original.jpg"
 OUTPUT_IMG = "assets/.output.jpg.tmp"
 RECONSTRUCTED_IMG = "assets/reconstructed_image.tmp.jpg"
 
@@ -40,14 +40,16 @@ T = ts * sps  # time between data symbols (seconds per symbol)
 # ---------------------------------------------------------------
 # Initialize transmitter and receiver.
 # ---------------------------------------------------------------
-tx = Pluto("usb:0.1.5")  # change to your Pluto device
+# tx = Pluto("usb:0.1.5")  # change to your Pluto device
+tx = Pluto("ip:192.168.2.1")  # change to your Pluto device
 tx.tx_gain = 70  # set the transmitter gain
+
 
 
 rx = tx
 # Uncomment the line below to use different Pluto devices for tx and rx
 # rx = Pluto("usb:7.6.5")
-rx.rx_gain = 45  # set the receiver gain
+rx.rx_gain = 40  # set the receiver gain
 
 tx.carrier_frequency = 815e6  # set the transmitter frequency
 rx.carrier_frequency = tx.carrier_frequency  # set the receiver frequency to match the transmitter
@@ -157,6 +159,9 @@ def main():
             packet_data, packet_num, total_packets = receive_message_packet(receive_signal)
 
             final_packets_len = total_packets
+            
+            if final_packets_len is None:
+                final_packets_len = 1
 
             print('total packets: ', total_packets)
             print('total symbols in the packet: ', len(receive_signal))
