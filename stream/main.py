@@ -2,6 +2,7 @@ import cv2
 import ffmpeg
 import threading
 import queue
+import time
 import os, sys
 
 
@@ -11,6 +12,7 @@ if project_root not in sys.path:
 
 from src.threads.capture import CameraCaptureThread
 from src.threads.file import FileProcessingThread
+from src.threads.playback import PlaybackThread
 
 # ------------------
 # Main Application
@@ -29,6 +31,9 @@ capture_thread.start()
 
 processing_thread = FileProcessingThread(".shinwave_cache")
 processing_thread.start()
+
+playback_thread = PlaybackThread(".received_shinwave_cache")
+playback_thread.start()
 
 
 # Grab one frame to get width/height and start the FFmpeg process
@@ -109,35 +114,58 @@ process = (
 )
 
 # Main Loop
-try:
-    while True:
-        # Get the latest frame from the thread's queue
-        frame = capture_thread.read()
+def main():
+    # webcam setup
+    cap = cv2.VideoCapture(0)
+    cap.set(cv2.CAP_PROP_FPS, 30)
+    cam_thread = CameraCaptureThread(cap)
+    cam_thread.start()
+
+    # folder playback
+    playback_thread = PlaybackThread(".received_shinwave_cache")
+    playback_thread.start()
+
+    # optional FFmpeg pipeline from webcam frame (your existing code) could go here
+    # (you can reuse cam_thread.read() for that)
+
+    cv2.namedWindow("Webcam Feed", cv2.WINDOW_NORMAL)
+    cv2.namedWindow("MKV Playback", cv2.WINDOW_NORMAL)
+    last_frame_time = time.time()
+    last_frame_count = 0
+
+    try:
+        while True:
+            webcam_frame = cam_thread.read()
+            playback_frame = playback_thread.read()
 
 
-        # horizontally flip the frame (if needed)
-        frame = cv2.flip(frame, 1)
+            if webcam_frame is not None:
+                flipped = cv2.flip(webcam_frame, 1)
+                # flipped = webcam_frame.copy()
+                process.stdin.write(
+                    flipped.tobytes()
+                )
+                cv2.imshow("Webcam Feed", flipped)
 
-        # Write frame to FFmpeg process
-        process.stdin.write(frame.tobytes())
+            if playback_frame is not None:
+                cv2.imshow("MKV Playback", playback_frame)
 
-        # Display the mirrored feed
-        cv2.imshow('Webcam Feed', frame)
-        if cv2.waitKey(1) & 0xFF == ord('q'):
-            break
+            key = cv2.waitKey(30) & 0xFF
+            if key == ord("q"):
+                break
 
-except (KeyboardInterrupt, BrokenPipeError):
-    print("Stopping stream.")
+    except KeyboardInterrupt:
+        pass
+    finally:
+        cam_thread.stop()
+        playback_thread.stop()
+        cv2.destroyAllWindows()
 
-finally:
-    # Cleanup
-    capture_thread.stop()
-    processing_thread.stop()
-    cap.release()
-    cv2.destroyAllWindows()
-    process.stdin.close()
-    process.wait()
+        # remove all cache files
+        for file in os.listdir(".shinwave_cache"):
+            os.remove(os.path.join(".shinwave_cache", file))
+        for file in os.listdir(".received_shinwave_cache"):
+            os.remove(os.path.join(".received_shinwave_cache", file))
 
-    # to clean up the cache directory
-    for file in os.listdir(".shinwave_cache"):
-        os.remove(os.path.join(".shinwave_cache", file))
+if __name__ == "__main__":
+    main()
