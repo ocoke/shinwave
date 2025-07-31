@@ -34,7 +34,7 @@ class PlaybackThread(threading.Thread):
                 # print("No videos found, using fallback video.")
                 playlist = [self.fallback]
 
-            print(playlist, self.ignore_paths)
+            # print(playlist, self.ignore_paths)
 
             for path in playlist:
                 if not self.running:

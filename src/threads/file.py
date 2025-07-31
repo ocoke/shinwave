@@ -53,6 +53,7 @@ system.set_receiver(rx)
 rx.sample_rate = 50e6
 rx.rx_rf_bandwidth = int(rx.sample_rate / system.sps * 2)
 tx.tx_rf_bandwidth = int(tx.sample_rate / system.sps * 2)
+rx.rx_buffer_size = int(1e6) # 18360
 
 class FileProcessingThread(threading.Thread):
     # the regex to match the sequence files
