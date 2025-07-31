@@ -35,7 +35,7 @@ HEADER_SIZE = struct.calcsize(HEADER_FMT)
 # ---------------------------------------------------------------
 fs = 10e6  # baseband sampling rate (samples per second)
 ts = 1 / fs  # baseband sampling period (seconds per sample)
-sps = 5
+sps = 1
 T = ts * sps  # time between data symbols (seconds per symbol)
 
 # ---------------------------------------------------------------
@@ -52,12 +52,18 @@ rx.rx_gain = 35  # set the receiver gain
 
 tx.carrier_frequency = 950e6  # set the transmitter frequency
 rx.carrier_frequency = tx.carrier_frequency  # set the receiver frequency to match the transmitter
-
+rx.rx_buffer_size = int(.3e6) # 18360
 
 # ---------------------------------------------------------------
 # Initialize digital communication system and define system parameters.
 # ---------------------------------------------------------------
 system = DigitalCommSystem()
+system.sps = 6
+tx.sample_rate = .6e6
+rx.sample_rate = .6e6
+rx.rx_rf_bandwidth = int(rx.sample_rate / system.sps * 2)
+tx.tx_rf_bandwidth = int(tx.sample_rate / system.sps * 2)
+
 system.set_transmitter(tx)
 system.set_receiver(rx)
 

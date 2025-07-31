@@ -29,9 +29,9 @@ def read_message(message: np.ndarray, M: int, sps: int) -> bytes:
     # avg(1-9), avg(11-19), avg(21-29), ...
     offset = sps // 2
 
-    sample_avg_range = 3
+    sample_avg_range = 1
 
-    start = 2
+    start = 0
 
 
     L = int(math.log2(M))

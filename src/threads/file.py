@@ -23,7 +23,7 @@ from comms_lib.system import DigitalCommSystem
 
 fs = 10e6  # baseband sampling rate (samples per second)
 ts = 1 / fs  # baseband sampling period (seconds per sample)
-sps = 5
+sps = 1
 T = ts * sps  # time between data symbols (seconds per symbol)
 
 # ---------------------------------------------------------------
@@ -47,13 +47,18 @@ rx.carrier_frequency = tx.carrier_frequency  # set the receiver frequency to mat
 # Initialize digital communication system and define system parameters.
 # ---------------------------------------------------------------
 system = DigitalCommSystem()
+
+system.sps = 6
+tx.sample_rate = .6e6
+rx.sample_rate = .6e6
+rx.rx_rf_bandwidth = int(rx.sample_rate / system.sps * 2)
+tx.tx_rf_bandwidth = int(tx.sample_rate / system.sps * 2)
+
 system.set_transmitter(tx)
 system.set_receiver(rx)
 
-rx.sample_rate = 50e6
-rx.rx_rf_bandwidth = int(rx.sample_rate / system.sps * 2)
-tx.tx_rf_bandwidth = int(tx.sample_rate / system.sps * 2)
-rx.rx_buffer_size = int(1e6) # 18360
+
+rx.rx_buffer_size = int(.3e6) # 18360
 
 class FileProcessingThread(threading.Thread):
     # the regex to match the sequence files
@@ -110,7 +115,7 @@ class FileProcessingThread(threading.Thread):
                     print(f"Read {len(video_data)} bytes from {filename} in {time.time() - time_start:.2f} seconds")
                     
                     # packetize the video data
-                    packets = packetize_image_data(video_data, packet_size=1991) #1760
+                    packets = packetize_image_data(video_data, packet_size=4000) #1760
 
                     print(f"Packetized {filename} into {len(packets)} packets {time.time() - time_start:.2f} seconds")
 
