@@ -50,7 +50,7 @@ rx = tx
 # rx = Pluto("usb:7.6.5")
 rx.rx_gain = 35  # set the receiver gain
 
-tx.carrier_frequency = 1.8e9  # set the transmitter frequency
+tx.carrier_frequency = 950e6  # set the transmitter frequency
 rx.carrier_frequency = tx.carrier_frequency  # set the receiver frequency to match the transmitter
 
 
@@ -66,7 +66,7 @@ system.set_receiver(rx)
 def main():
     print("Starting image compression...")
     time_start = time.time()
-    compress_jpg(INPUT_IMG, OUTPUT_IMG, quality=20)
+    compress_jpg(INPUT_IMG, OUTPUT_IMG, quality=75)
 
     print(f"Image compression completed in {time.time() - time_start:.2f} seconds")
     

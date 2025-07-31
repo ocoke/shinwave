@@ -24,3 +24,5 @@ __pycache__/
 
 .shinwave_cache/
 transmit_receive_signals_*.png
+
+received_shinwave_cache/

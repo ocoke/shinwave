@@ -39,6 +39,7 @@ rx = tx
 rx.rx_gain = 35  # set the receiver gain
 
 tx.carrier_frequency = 1.8e9  # set the transmitter frequency
+# tx.carrier_frequency = 950e6  # set the transmitter frequency
 rx.carrier_frequency = tx.carrier_frequency  # set the receiver frequency to match the transmitter
 
 
@@ -104,7 +105,7 @@ class FileProcessingThread(threading.Thread):
                     print(f"Read {len(video_data)} bytes from {filename} in {time.time() - time_start:.2f} seconds")
                     
                     # packetize the video data
-                    packets = packetize_image_data(video_data, packet_size=1760)
+                    packets = packetize_image_data(video_data, packet_size=1991) #1760
 
                     print(f"Packetized {filename} into {len(packets)} packets {time.time() - time_start:.2f} seconds")
 
@@ -209,7 +210,7 @@ class FileProcessingThread(threading.Thread):
                         original_video_data = reconstructed_data
 
                     # Save the reconstructed video data to a file
-                    output_file = f"assets/reconstructed_{filename}"
+                    output_file = f"received_shinwave_cache/{filename}"
                     with open(output_file, 'wb') as f:
                         f.write(original_video_data)
 
