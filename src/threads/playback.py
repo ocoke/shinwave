@@ -23,7 +23,7 @@ class PlaybackThread(threading.Thread):
                 files = []
 
             files.sort()
-            if not files or len(files) <= 5:
+            if not files or len(files) <= 2:
                 playlist = [self.fallback]
             else:
                 playlist = [os.path.join(self.video_dir, f) for f in files]

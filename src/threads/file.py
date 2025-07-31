@@ -50,6 +50,10 @@ system = DigitalCommSystem()
 system.set_transmitter(tx)
 system.set_receiver(rx)
 
+rx.sample_rate = 50e6
+rx.rx_rf_bandwidth = int(rx.sample_rate / system.sps * 2)
+tx.tx_rf_bandwidth = int(tx.sample_rate / system.sps * 2)
+
 class FileProcessingThread(threading.Thread):
     # the regex to match the sequence files
     SEQ_RE = re.compile(r"seq(\d+)\.mkv$")
