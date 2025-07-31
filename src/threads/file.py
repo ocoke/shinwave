@@ -210,7 +210,7 @@ class FileProcessingThread(threading.Thread):
                         original_video_data = reconstructed_data
 
                     # Save the reconstructed video data to a file
-                    output_file = f"received_shinwave_cache/{filename}"
+                    output_file = f".received_shinwave_cache/{filename}"
                     with open(output_file, 'wb') as f:
                         f.write(original_video_data)
 
