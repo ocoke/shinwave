@@ -75,17 +75,24 @@ GOP           = OUTPUT_FPS * SEGMENT_SEC   # keep 1 key-frame per segment
 
 
 # Hardware acceleration pipeline
+# Optimized Hardware acceleration pipeline
+
+new_w = w // 4
+new_h = h // 4
+
 process = (
     ffmpeg
-    .input('pipe:', format='rawvideo', pix_fmt='bgr24',
-           s=f'{w}x{h}', framerate=30)
+    # 1. Expect single-channel GRAY input
+    .input('pipe:', format='rawvideo', pix_fmt='gray',
+           s=f'{new_w}x{new_h}', framerate=30)
+
     .filter('fps', fps=OUTPUT_FPS, round='down')
     .filter('setpts', f'N/({OUTPUT_FPS}*TB)')
-    # Videotoolbox accepts NV12; zero chroma → grayscale
+    
+    # 2. Let FFmpeg do the fast gray -> nv12 conversion
     .filter('format', 'nv12')
-    .filter('lutyuv', u='128', v='128')
-    .filter('hqdn3d', 1.5, 1.5, 6, 6)
-    .filter('scale', w // 4, h // 4)
+
+    # 3. The lutyuv filter is no longer needed
     .output(
         '.shinwave_cache/seq%03d.mkv',
         format='segment',
@@ -95,11 +102,13 @@ process = (
         vcodec='hevc_videotoolbox',
         pix_fmt='nv12',
         vsync='cfr',
-        g=GOP,                   # key-int matches segment
+        g=GOP,
+        force_key_frames=f'expr:gte(t,n_forced*{SEGMENT_SEC})',
         **{
-            'b:v'      : '70k',
-            'maxrate'  : '70k',
-            'bufsize'  : '70k',   # 1-segment VBV
+            # 'b:v'      : '70k',
+            # 'maxrate'  : '70k',
+            # 'bufsize'  : '70k',
+            'q:v': 20,
             'realtime' : '1',
             'allow_sw' : '0',
         }
@@ -107,6 +116,8 @@ process = (
     .overwrite_output()
     .run_async(pipe_stdin=True)
 )
+
+
 
 
 # Main Loop
@@ -138,16 +149,20 @@ def main():
 
             if webcam_frame is not None:
                 flipped = cv2.flip(webcam_frame, 1)
+                resized = cv2.resize(flipped, (w // 4, h // 4))
+
+                gray_frame = cv2.cvtColor(resized, cv2.COLOR_BGR2GRAY)
+
                 # flipped = webcam_frame.copy()
                 process.stdin.write(
-                    flipped.tobytes()
+                    gray_frame.tobytes()
                 )
                 cv2.imshow("Webcam Feed", flipped)
 
             if playback_frame is not None:
                 cv2.imshow("MKV Playback", playback_frame)
 
-            key = cv2.waitKey(30) & 0xFF
+            key = cv2.waitKey(1) & 0xFF
             if key == ord("q"):
                 break
 
@@ -156,6 +171,7 @@ def main():
     finally:
         cam_thread.stop()
         playback_thread.stop()
+        processing_thread.stop()
         cv2.destroyAllWindows()
 
         # remove all cache files
