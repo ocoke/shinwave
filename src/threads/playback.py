@@ -90,8 +90,8 @@ class PlaybackThread(threading.Thread):
                 # print(f"Playback finished for {path}")
 
                 # we remove the video file after playback
-                # if path != "assets/loading.mp,":
-                    # os.remove(path)
+                if path != "assets/loading.mp4":
+                    os.remove(path)
                     
             # short pause before rescanning directory
             time.sleep(0.1)

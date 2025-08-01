@@ -41,7 +41,7 @@ T = ts * sps  # time between data symbols (seconds per symbol)
 # ---------------------------------------------------------------
 # Initialize transmitter and receiver.
 # ---------------------------------------------------------------
-tx = Pluto("usb:1.1.5")  # change to your Pluto device
+tx = Pluto("usb:0.1.5")  # change to your Pluto device
 tx.tx_gain = 60  # set the transmitter gain
 
 
@@ -50,7 +50,8 @@ rx = tx
 # rx = Pluto("usb:7.6.5")
 rx.rx_gain = 35  # set the receiver gain
 
-tx.carrier_frequency = 950e6  # set the transmitter frequency
+# tx.carrier_frequency = 950e6  # set the transmitter frequency
+tx.carrier_frequency = 1.9e9  # set the transmitter frequency
 rx.carrier_frequency = tx.carrier_frequency  # set the receiver frequency to match the transmitter
 rx.rx_buffer_size = int(.3e6) # 18360
 

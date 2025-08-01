@@ -32,8 +32,6 @@ capture_thread.start()
 processing_thread = FileProcessingThread(".shinwave_cache")
 processing_thread.start()
 
-playback_thread = PlaybackThread(".received_shinwave_cache")
-playback_thread.start()
 
 
 # Grab one frame to get width/height and start the FFmpeg process
@@ -42,76 +40,74 @@ h, w = frame.shape[:2]
 
 # Build the FFmpeg pipeline
 # The framerate you want for the output
-OUTPUT_FPS = 5
+SEGMENT_SEC   = 3          # 3-s chunks → sub-second player latency
+OUTPUT_FPS    = 15          # 5 fps after decimation
+GOP           = OUTPUT_FPS * SEGMENT_SEC   # keep 1 key-frame per segment
 
-
-# process = (
-#     ffmpeg
-#     .input('pipe:', format='rawvideo', pix_fmt='bgr24',
-#            s=f'{w}x{h}', framerate=30)
-#     .filter('fps', fps=OUTPUT_FPS, round='down')
-#     .filter('setpts', f'N/({OUTPUT_FPS}*TB)')
-#     .filter('scale', w//4, h//4)
-#     .output('.shinwave_cache/seq%03d.mp4',
-#             format='segment',
-#             # Set this to HALF of your desired duration
-#             segment_time=2.5,
-#             reset_timestamps=1,
-#             pix_fmt='yuv420p',
-#             vcodec='libx264',
-#             crf=50,
-#             vsync='cfr'
-#             )
-#     .overwrite_output()
-#     .run_async(pipe_stdin=True)
-# )
-
-# This is continuous stream -> request completely different
+# Software encoding pipeline
 # process = (
 #     ffmpeg
 #     .input('pipe:', format='rawvideo', pix_fmt='bgr24',
 #            s=f'{w}x{h}', framerate=30)
 #     .filter('fps', fps=3, round='down')
 #     .filter('setpts', 'N/(3*TB)')
+#     .filter('format', 'gray')  # grayscale
+#     .filter('hqdn3d', 1.5, 1.5, 6, 6)  # mild denoise if noise is present
 #     .filter('scale', w//4, h//4)
-#     .output('pipe:', format='h264',
-#             vcodec='libx264',
-#             crf=50,
-#             vsync='cfr',
-#             g=15,                                         # keyframe every 15 frames
-#             force_key_frames='expr:gte(t,n_forced*5)',    # align I-frames on 5s boundaries
-#             **{'x264-params': 'repeat-headers=1'}         # emit SPS/PPS before each keyframe
+#     .output(
+#         '.shinwave_cache/seq%03d.mkv',
+#         format='segment',
+#         segment_time=6,  # longer chunk to reduce header overhead
+#         segment_format='matroska',
+#         reset_timestamps=1,
+#         vcodec='libx265',  # switch to HEVC
+#         pix_fmt='yuv420p',  # still uses luma/chroma, but content is gray
+#         crf=50,  # HEVC crf scale differs; tune for acceptable quality/size
+#         vsync='cfr',
+#         g=18,  # keyframe every 6 seconds at 3fps
+#         force_key_frames='expr:gte(t,n_forced*6)',
+#         **{'x265-params': 'keyint=18:repeat-headers=1:ref=5:aq-mode=2'},
+#         **{'preset': 'ultrafast'},  # ultrafast for low latency
 #     )
-#     .run_async(pipe_stdin=True, pipe_stdout=True)
+#     .overwrite_output()
+#     .run_async(pipe_stdin=True)
 # )
 
 
+# Hardware acceleration pipeline
 process = (
     ffmpeg
-    .input(
-        'pipe:', format='rawvideo', pix_fmt='bgr24',
-        s=f'{w}x{h}', framerate=30
-    )
-    .filter('fps', fps=3, round='down')
-    .filter('setpts', 'N/(3*TB)')
-    .filter('scale', w//4, h//4)
+    .input('pipe:', format='rawvideo', pix_fmt='bgr24',
+           s=f'{w}x{h}', framerate=30)
+    .filter('fps', fps=OUTPUT_FPS, round='down')
+    .filter('setpts', f'N/({OUTPUT_FPS}*TB)')
+    # Videotoolbox accepts NV12; zero chroma → grayscale
+    .filter('format', 'nv12')
+    .filter('lutyuv', u='128', v='128')
+    .filter('hqdn3d', 1.5, 1.5, 6, 6)
+    .filter('scale', w // 4, h // 4)
     .output(
         '.shinwave_cache/seq%03d.mkv',
-        format='segment',               # use the segment muxer
-        segment_time=5,                 # 5-second chunks
-        segment_format='matroska',      # output Matroska container
-        reset_timestamps=1,             # start pts at zero for each file
-        vcodec='libx264',
-        pix_fmt='yuv420p',
-        crf=50,
+        format='segment',
+        segment_time=SEGMENT_SEC,
+        segment_format='matroska',
+        reset_timestamps=1,
+        vcodec='hevc_videotoolbox',
+        pix_fmt='nv12',
         vsync='cfr',
-        g=15,                            # keyframe every 15 frames
-        force_key_frames='expr:gte(t,n_forced*5)',
-        **{'x264-params': 'repeat-headers=1'}  # embed SPS/PPS before each I-frame
+        g=GOP,                   # key-int matches segment
+        **{
+            'b:v'      : '80k',
+            'maxrate'  : '80k',
+            'bufsize'  : '80k',   # 1-segment VBV
+            'realtime' : '1',
+            'allow_sw' : '0',
+        }
     )
     .overwrite_output()
     .run_async(pipe_stdin=True)
 )
+
 
 # Main Loop
 def main():
@@ -137,6 +133,7 @@ def main():
         while True:
             webcam_frame = cam_thread.read()
             playback_frame = playback_thread.read()
+            # playback_frame = None  # Placeholder for playback frame
 
 
             if webcam_frame is not None:

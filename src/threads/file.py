@@ -29,7 +29,7 @@ T = ts * sps  # time between data symbols (seconds per symbol)
 # ---------------------------------------------------------------
 # Initialize transmitter and receiver.
 # ---------------------------------------------------------------
-tx = Pluto("usb:1.1.5")  # change to your Pluto device
+tx = Pluto("usb:0.1.5")  # change to your Pluto device
 tx.tx_gain = 60  # set the transmitter gain
 
 
@@ -39,7 +39,8 @@ rx = tx
 rx.rx_gain = 35  # set the receiver gain
 
 # tx.carrier_frequency = 2.4e9  # set the transmitter frequency
-tx.carrier_frequency = 950e6  # set the transmitter frequency
+# tx.carrier_frequency = 950e6  # set the transmitter frequency
+tx.carrier_frequency = 1.9e9  # set the transmitter frequency
 rx.carrier_frequency = tx.carrier_frequency  # set the receiver frequency to match the transmitter
 
 
@@ -225,7 +226,7 @@ class FileProcessingThread(threading.Thread):
                         f.write(original_video_data)
 
                     print(f"Reconstructed video saved to {output_file}")
-                    print(f"Processed {filename} in {time.time() - time_start:.2f} seconds")
+                    print(f"RECEIVED: Processed {filename} in {time.time() - time_start:.2f} seconds")
 
                     self.processed_idxs.add(idx)
 
