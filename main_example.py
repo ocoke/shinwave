@@ -51,7 +51,7 @@ rx = tx
 rx.rx_gain = 35  # set the receiver gain
 
 # tx.carrier_frequency = 950e6  # set the transmitter frequency
-tx.carrier_frequency = 1.9e9  # set the transmitter frequency
+tx.carrier_frequency = 1.8e9  # set the transmitter frequency
 rx.carrier_frequency = tx.carrier_frequency  # set the receiver frequency to match the transmitter
 rx.rx_buffer_size = int(.3e6) # 18360
 

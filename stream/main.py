@@ -41,7 +41,7 @@ h, w = frame.shape[:2]
 # Build the FFmpeg pipeline
 # The framerate you want for the output
 SEGMENT_SEC   = 3          # 3-s chunks → sub-second player latency
-OUTPUT_FPS    = 15          # 5 fps after decimation
+OUTPUT_FPS    = 12          # 5 fps after decimation
 GOP           = OUTPUT_FPS * SEGMENT_SEC   # keep 1 key-frame per segment
 
 # Software encoding pipeline
@@ -97,9 +97,9 @@ process = (
         vsync='cfr',
         g=GOP,                   # key-int matches segment
         **{
-            'b:v'      : '80k',
-            'maxrate'  : '80k',
-            'bufsize'  : '80k',   # 1-segment VBV
+            'b:v'      : '70k',
+            'maxrate'  : '70k',
+            'bufsize'  : '70k',   # 1-segment VBV
             'realtime' : '1',
             'allow_sw' : '0',
         }

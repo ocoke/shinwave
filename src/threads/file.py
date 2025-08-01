@@ -40,7 +40,7 @@ rx.rx_gain = 35  # set the receiver gain
 
 # tx.carrier_frequency = 2.4e9  # set the transmitter frequency
 # tx.carrier_frequency = 950e6  # set the transmitter frequency
-tx.carrier_frequency = 1.9e9  # set the transmitter frequency
+tx.carrier_frequency = 1.8e9  # set the transmitter frequency
 rx.carrier_frequency = tx.carrier_frequency  # set the receiver frequency to match the transmitter
 
 
@@ -61,6 +61,10 @@ system.set_receiver(rx)
 
 rx.rx_buffer_size = int(.3e6) # 18360
 
+IGNORE_LAST_PACKET_FAILURE = False
+
+
+
 class FileProcessingThread(threading.Thread):
     # the regex to match the sequence files
     SEQ_RE = re.compile(r"seq(\d+)\.mkv$")
@@ -74,7 +78,19 @@ class FileProcessingThread(threading.Thread):
 
     def run(self):
         """The main activity of the thread."""
-        print(f"Starting to watch for new files in '{self.directory}'...")
+        # print(f"Starting to watch for new files in '{self.directory}'...")
+
+        all_packet_count = 0
+        success_packet_count = 0
+        avg_packet_time_total = 0
+        avg_count_packet_time = 0
+
+        avg_sequence_time = 0
+        avg_sequence_time_total = 0
+        avg_sequence_time_count = 0
+
+        min_packet_time = float('inf')
+        SAVE_ANALYSIS = True
 
         while self.running:
             try:
@@ -113,12 +129,12 @@ class FileProcessingThread(threading.Thread):
                     # although the function is named read_image_compressed, it can handle video files as well
                     video_data = read_image_compressed(filepath)
 
-                    print(f"Read {len(video_data)} bytes from {filename} in {time.time() - time_start:.2f} seconds")
+                    # print(f"Read {len(video_data)} bytes from {filename} in {time.time() - time_start:.2f} seconds")
                     
                     # packetize the video data
-                    packets = packetize_image_data(video_data, packet_size=4000) #1760
+                    packets = packetize_image_data(video_data, packet_size=5000) #1760
 
-                    print(f"Packetized {filename} into {len(packets)} packets {time.time() - time_start:.2f} seconds")
+                    # print(f"Packetized {filename} into {len(packets)} packets {time.time() - time_start:.2f} seconds")
 
                     final_packets = []
                     final_packets_len = len(packets)  # We know total packets upfront
@@ -135,18 +151,26 @@ class FileProcessingThread(threading.Thread):
                         retry_count = 0
                         
                         while not packet_successfully_received and retry_count <= MAX_RETRIES:
+
+
                             if retry_count > 0:
+                                if i == final_packets_len and IGNORE_LAST_PACKET_FAILURE:
+                                    # this is a super optimized thing for experimental purposes
+                                    # the last packet is treated differently
+                                    # we just throw it away
+                                    break
+
                                 print(f"Retransmitting packet {i + 1}, attempt {retry_count + 1}/{MAX_RETRIES + 1}")
 
 
                             # print the packet size in bits
-                            print(f"Packet {i + 1}/{len(packets)}: {len(packet) * 8} bits")
+                            # print(f"Packet {i + 1}/{len(packets)}: {len(packet) * 8} bits")
 
                             # apply reed-solomon encoding to each packet
                             rs_packet = apply_fec_to_image(packet)
 
                             # print the size of the packet after FEC
-                            print(f"Packet {i + 1}/{len(packets)} after FEC: {len(rs_packet) * 8} bits")
+                            # print(f"Packet {i + 1}/{len(packets)} after FEC: {len(rs_packet) * 8} bits")
 
                             # digital modulation of the packet
                             symbols, padding, original_bit_len = digital_modulation(rs_packet, M=16)
@@ -163,10 +187,10 @@ class FileProcessingThread(threading.Thread):
                             packet_data_received, packet_num, total_packets = receive_message_packet(receive_signal, sps=sps)
                             
                             if packet_data_received is None:
-                                print(f"WARNING!! Packet {i + 1} corrupted on attempt {retry_count + 1}")
+                                # print(f"WARNING!! Packet {i + 1} corrupted on attempt {retry_count + 1}")
                                 retry_count += 1
                                 if retry_count <= MAX_RETRIES:
-                                    print(f"Preparing to retransmit packet {i + 1}...")
+                                    # print(f"Preparing to retransmit packet {i + 1}...")
                                     time.sleep(0.1)
                                 else:
                                     print(f"CRITICAL: Packet {i + 1} failed after {MAX_RETRIES + 1} attempts, skipping...")
@@ -175,10 +199,16 @@ class FileProcessingThread(threading.Thread):
                             else:
                                 print(f"Successfully received packet {packet_num + 1}/{total_packets if total_packets else len(packets)}")
                                 if retry_count > 0:
-                                    print(f"Packet {i + 1} successfully received after {retry_count + 1} attempts")
+                                    # print(f"Packet {i + 1} successfully received after {retry_count + 1} attempts")
+                                    pass
                                 
                                 packet_successfully_received = True
                                 final_packets.append((packet_num, packet_data_received))
+
+                                avg_count_packet_time += 1
+                                avg_packet_time_total += (time.time() - start_time)
+
+                                min_packet_time = min(min_packet_time, time.time() - start_time)
 
                                 print(f"Time taken for packet {i + 1}: {time.time() - start_time:.2f} seconds")
                                 start_time = time.time()
@@ -186,6 +216,9 @@ class FileProcessingThread(threading.Thread):
                         if packet_successfully_received:
                             receive_symbols = receive_signal[sps // 2 :: sps]
                             print("Number of receive symbols: ", len(receive_symbols))
+                            success_packet_count += 1
+
+                        all_packet_count += 1
 
                     final_packets.sort(key=lambda x: x[0])
     
@@ -193,21 +226,22 @@ class FileProcessingThread(threading.Thread):
                     received_packet_nums = set(p[0] for p in final_packets)
                     missing_packets = [i for i in range(len(packets)) if i not in received_packet_nums]
                     if missing_packets:
-                        print(f"Warning: Missing {len(missing_packets)} packets: {missing_packets[:10]}{'...' if len(missing_packets) > 10 else ''}")
+                        # print(f"Warning: Missing {len(missing_packets)} packets: {missing_packets[:10]}{'...' if len(missing_packets) > 10 else ''}")
+                        pass
                     
                     # Extract just the data from the sorted packets
                     sorted_data = [p[1] for p in final_packets]
 
                     # Depacketize the image data
                     reconstructed_data = depacketize_image_data(sorted_data)
-                    print(f"Reconstructed data size: {len(reconstructed_data)} bytes")
+                    # print(f"Reconstructed data size: {len(reconstructed_data)} bytes")
 
                     # The reconstructed data contains the FEC header and padding added by read_image_compressed()
                     # We need to remove the 4-byte header and any padding to get the original video data
                     if len(reconstructed_data) >= 4:
                         # Read the FEC padding length from the header
                         pad_len = struct.unpack('>I', reconstructed_data[:4])[0]
-                        print(f"FEC padding length: {pad_len} bytes")
+                        # print(f"FEC padding length: {pad_len} bytes")
                         
                         # Extract the original video data (skip 4-byte header, remove padding)
                         if pad_len > 0:
@@ -215,7 +249,7 @@ class FileProcessingThread(threading.Thread):
                         else:
                             original_video_data = reconstructed_data[4:]
                         
-                        print(f"Original video data size: {len(original_video_data)} bytes")
+                        # print(f"Original video data size: {len(original_video_data)} bytes")
                     else:
                         print("Error: Reconstructed data is too short to contain FEC header")
                         original_video_data = reconstructed_data
@@ -227,11 +261,22 @@ class FileProcessingThread(threading.Thread):
 
                     print(f"Reconstructed video saved to {output_file}")
                     print(f"RECEIVED: Processed {filename} in {time.time() - time_start:.2f} seconds")
+                    avg_sequence_time_total += (time.time() - time_start)
+                    avg_sequence_time_count += 1
 
                     self.processed_idxs.add(idx)
 
             # Wait for a second before checking again
             time.sleep(1)
+
+            if SAVE_ANALYSIS:
+                # Save the analysis results to a file
+                with open("file_processing_analysis.txt", "w") as f:
+                    f.write(f"Total packets sent: {all_packet_count}\n")
+                    f.write(f"Total packets successfully received: {success_packet_count}\n")
+                    f.write(f"Average packet time: {((avg_packet_time_total / avg_count_packet_time) if avg_count_packet_time > 0 else 0):.2f} seconds\n")
+                    f.write(f"Minimum packet time: {min_packet_time:.2f} seconds\n")
+                    f.write(f"Average sequence time: {((avg_sequence_time_total / avg_sequence_time_count) if avg_sequence_time_count > 0 else 0):.2f} seconds\n")
 
     def stop(self):
         self.running = False
