@@ -48,10 +48,11 @@ tx.tx_gain = 60  # set the transmitter gain
 rx = tx
 # Uncomment the line below to use different Pluto devices for tx and rx
 # rx = Pluto("usb:7.6.5")
-rx.rx_gain = 35  # set the receiver gain
+rx.rx_gain = 35 # set the receiver gain
 
 # tx.carrier_frequency = 950e6  # set the transmitter frequency
 tx.carrier_frequency = 1.8e9  # set the transmitter frequency
+# tx.carrier_frequency = 2.13e9  # set the transmitter frequency
 rx.carrier_frequency = tx.carrier_frequency  # set the receiver frequency to match the transmitter
 rx.rx_buffer_size = int(.3e6) # 18360
 
@@ -64,11 +65,12 @@ tx.sample_rate = .6e6
 rx.sample_rate = .6e6
 rx.rx_rf_bandwidth = int(rx.sample_rate / system.sps * 2)
 tx.tx_rf_bandwidth = int(tx.sample_rate / system.sps * 2)
+print(f"Transmitter frequency: {tx.carrier_frequency / 1e6:.2f} MHz")
 
 system.set_transmitter(tx)
 system.set_receiver(rx)
 
-
+print(f"Transmitter frequency: {tx.carrier_frequency / 1e6:.2f} MHz")
 
 def main():
     print("Starting image compression...")

@@ -90,7 +90,7 @@ class FileProcessingThread(threading.Thread):
         avg_sequence_time_count = 0
 
         min_packet_time = float('inf')
-        SAVE_ANALYSIS = True
+        SAVE_ANALYSIS = False
 
         while self.running:
             try:
