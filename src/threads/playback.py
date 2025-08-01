@@ -53,7 +53,7 @@ class PlaybackThread(threading.Thread):
 
     # ────────────────────────────────────────────────────────────────
     def run(self):
-        poll = 0.5   # seconds between directory scans
+        poll = 0.1   # seconds between directory scans
         while self.running:
             playlist = self._mkvs_to_play()
 
@@ -62,6 +62,8 @@ class PlaybackThread(threading.Thread):
                 playlist = [self.fallback]
 
             for path in playlist:
+                # print in red
+                # print(f"\033[31mPlaying {path} ... The latest is {playlist[-1]}\033[0m")
                 if not self.running: break
                 if path != self.fallback:
                     self.seen.add(path)     # avoid replay loops

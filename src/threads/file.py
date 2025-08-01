@@ -29,7 +29,7 @@ T = ts * sps  # time between data symbols (seconds per symbol)
 # ---------------------------------------------------------------
 # Initialize transmitter and receiver.
 # ---------------------------------------------------------------
-tx = Pluto("usb:0.1.5")  # change to your Pluto device
+tx = Pluto("usb:1.1.5")  # change to your Pluto device
 tx.tx_gain = 60  # set the transmitter gain
 
 
@@ -62,6 +62,8 @@ system.set_receiver(rx)
 rx.rx_buffer_size = int(.3e6) # 18360
 
 IGNORE_LAST_PACKET_FAILURE = False
+
+print("Transmitting on frequency:", tx.carrier_frequency / 1e6, "MHz")
 
 
 
@@ -132,7 +134,7 @@ class FileProcessingThread(threading.Thread):
                     # print(f"Read {len(video_data)} bytes from {filename} in {time.time() - time_start:.2f} seconds")
                     
                     # packetize the video data
-                    packets = packetize_image_data(video_data, packet_size=5000) #1760
+                    packets = packetize_image_data(video_data, packet_size=5500) #1760
 
                     # print(f"Packetized {filename} into {len(packets)} packets {time.time() - time_start:.2f} seconds")
 

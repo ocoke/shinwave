@@ -108,7 +108,7 @@ process = (
             # 'b:v'      : '70k',
             # 'maxrate'  : '70k',
             # 'bufsize'  : '70k',
-            'q:v': 20,
+            'q:v': 10,
             'realtime' : '1',
             'allow_sw' : '0',
         }
