@@ -40,7 +40,7 @@ h, w = frame.shape[:2]
 
 # Build the FFmpeg pipeline
 # The framerate you want for the output
-SEGMENT_SEC   = 3          # 3-s chunks → sub-second player latency
+SEGMENT_SEC   = 2          # 2-s chunks for lower latency
 OUTPUT_FPS    = 12          # 5 fps after decimation
 GOP           = OUTPUT_FPS * SEGMENT_SEC   # keep 1 key-frame per segment
 

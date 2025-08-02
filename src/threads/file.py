@@ -323,8 +323,8 @@ class FileProcessingThread(threading.Thread):
 
                     self.processed_idxs.add(idx)
 
-            # Wait for a second before checking again
-            time.sleep(1)
+            # Wait for a shorter interval before checking again for better responsiveness
+            time.sleep(0.1)
 
             if SAVE_ANALYSIS:
                 # Save the analysis results to a file
